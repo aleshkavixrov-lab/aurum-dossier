@@ -1,0 +1,3106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURUM CORPORATION :: Archive Access Control System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-dark: #0a0a0f;
+            --secondary-dark: #141421;
+            --accent-purple: #6a0dad;
+            --accent-dark-purple: #4b0082;
+            --accent-red: #8b0000;
+            --text-primary: #f0f0f0;
+            --text-secondary: #b0b0c0;
+            --border-color: #2a2a3a;
+            --success-color: #2e8b57;
+            --warning-color: #daa520;
+            --error-color: #8b0000;
+            --panel-bg: rgba(20, 20, 33, 0.95);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        body {
+            background-color: var(--primary-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(20, 20, 33, 0.9) 0%, transparent 20%),
+                radial-gradient(circle at 80% 70%, rgba(10, 10, 15, 0.9) 0%, transparent 20%),
+                url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230a0a0f"/><path d="M0,50 L100,50 M50,0 L50,100" stroke="%232a2a3a" stroke-width="0.3"/><circle cx="50" cy="50" r="2" fill="%236a0dad" opacity="0.3"/></svg>');
+            letter-spacing: 0.5px;
+        }
+
+        .header {
+            background: linear-gradient(180deg, #0a0a0f 0%, #141421 100%);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-purple), transparent);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            font-size: 2.2rem;
+            color: var(--accent-purple);
+            text-shadow: 0 0 10px rgba(106, 13, 173, 0.3);
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+        }
+
+        .logo-text p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.2rem;
+            letter-spacing: 1px;
+        }
+
+        .header-status {
+            text-align: right;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0.8rem;
+            background-color: rgba(42, 42, 58, 0.7);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            border: 1px solid rgba(106, 13, 173, 0.2);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success-color);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success-color);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                opacity: 1; 
+                box-shadow: 0 0 8px var(--success-color);
+            }
+            50% { 
+                opacity: 0.5; 
+                box-shadow: 0 0 4px var(--success-color);
+            }
+        }
+
+        .main-container {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .access-panel {
+            background-color: var(--panel-bg);
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+            margin-bottom: 2rem;
+            position: relative;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .access-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-purple), transparent);
+        }
+
+        .panel-header {
+            background: linear-gradient(90deg, rgba(20, 20, 33, 0.9), rgba(42, 42, 58, 0.8));
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-header h2 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .panel-content {
+            padding: 2rem;
+        }
+
+        .access-form {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background-color: rgba(10, 10, 15, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            font-family: 'Consolas', monospace;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 1px rgba(106, 13, 173, 0.2);
+            background-color: rgba(10, 10, 15, 0.9);
+        }
+
+        .access-levels {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .level-card {
+            background-color: rgba(42, 42, 58, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            padding: 1.2rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .level-card:hover {
+            background-color: rgba(42, 42, 58, 0.8);
+            border-color: var(--accent-purple);
+        }
+
+        .level-card.selected {
+            background-color: rgba(42, 42, 58, 0.9);
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 15px rgba(106, 13, 173, 0.1);
+        }
+
+        .level-card.selected::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--accent-purple);
+        }
+
+        .level-number {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent-purple);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 5px rgba(106, 13, 173, 0.3);
+        }
+
+        .level-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .level-ex {
+            background-color: rgba(139, 0, 0, 0.15);
+            border-color: var(--accent-red);
+        }
+
+        .level-ex .level-number {
+            color: #ff6b6b;
+        }
+
+        .level-ex.selected {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 2px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'Consolas', monospace;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, var(--accent-purple), var(--accent-dark-purple));
+            color: #fff;
+            border: 1px solid rgba(106, 13, 173, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(180deg, var(--accent-dark-purple), var(--accent-purple));
+            box-shadow: 0 0 15px rgba(106, 13, 173, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-purple);
+        }
+
+        .message {
+            padding: 1rem;
+            border-radius: 2px;
+            margin: 1.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: fadeIn 0.5s;
+            border-left: 3px solid;
+            background-color: rgba(20, 20, 33, 0.8);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message i {
+            font-size: 1.2rem;
+        }
+
+        .message-error {
+            border-left-color: var(--error-color);
+            background-color: rgba(139, 0, 0, 0.1);
+            color: #ff9999;
+        }
+
+        .message-warning {
+            border-left-color: var(--warning-color);
+            background-color: rgba(218, 165, 32, 0.1);
+            color: #ffd700;
+        }
+
+        .message-success {
+            border-left-color: var(--success-color);
+            background-color: rgba(46, 139, 87, 0.1);
+            color: #90ee90;
+        }
+
+        .message-info {
+            border-left-color: var(--accent-purple);
+            background-color: rgba(42, 42, 58, 0.5);
+            color: var(--text-secondary);
+        }
+
+        .dossier-container {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .dossier-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .dossier-header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100px;
+            height: 1px;
+            background: var(--accent-purple);
+        }
+
+        .dossier-title {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .dossier-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.3rem;
+            letter-spacing: 0.5px;
+        }
+
+        .dossier-section {
+            background-color: var(--panel-bg);
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+            overflow: hidden;
+            position: relative;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .dossier-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--accent-purple), transparent);
+            opacity: 0.3;
+        }
+
+        .section-header {
+            background: linear-gradient(90deg, rgba(20, 20, 33, 0.9), rgba(42, 42, 58, 0.8));
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .section-header:hover {
+            background: linear-gradient(90deg, rgba(42, 42, 58, 0.9), rgba(20, 20, 33, 0.8));
+        }
+
+        .section-header h3 {
+            font-size: 1rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        .section-content {
+            padding: 0 1.2rem;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .section-content.expanded {
+            padding: 1.2rem;
+            max-height: 5000px;
+            opacity: 1;
+        }
+
+        .data-row {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(42, 42, 58, 0.5);
+            font-size: 0.9rem;
+            animation: fadeInRow 0.3s ease-out;
+        }
+
+        @keyframes fadeInRow {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-value {
+            color: var(--text-primary);
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .classified {
+            color: #ff6b6b;
+            background-color: rgba(139, 0, 0, 0.1);
+            padding: 0.2rem 0.4rem;
+            border-radius: 1px;
+            font-style: italic;
+            border: 1px solid rgba(139, 0, 0, 0.3);
+            font-size: 0.85rem;
+        }
+
+        .redacted {
+            background-color: #000;
+            color: #000;
+            padding: 0.1rem 0.3rem;
+            border-radius: 1px;
+            user-select: none;
+            border: 1px solid #222;
+        }
+
+        .redacted:hover {
+            background-color: #000;
+            color: #000;
+        }
+
+        .data-lost {
+            color: var(--warning-color);
+            background: repeating-linear-gradient(
+                45deg,
+                rgba(218, 165, 32, 0.1),
+                rgba(218, 165, 32, 0.1) 10px,
+                rgba(218, 165, 32, 0.05) 10px,
+                rgba(218, 165, 32, 0.05) 20px
+            );
+            padding: 1rem;
+            border: 1px solid rgba(218, 165, 32, 0.3);
+            border-radius: 2px;
+            margin: 0.5rem 0;
+            font-style: italic;
+            position: relative;
+            animation: pulseWarning 2s infinite;
+        }
+
+        @keyframes pulseWarning {
+            0%, 100% { 
+                border-color: rgba(218, 165, 32, 0.3);
+                box-shadow: 0 0 5px rgba(218, 165, 32, 0.1);
+            }
+            50% { 
+                border-color: rgba(218, 165, 32, 0.5);
+                box-shadow: 0 0 10px rgba(218, 165, 32, 0.2);
+            }
+        }
+
+        .data-lost::before {
+            content: "⚠";
+            position: absolute;
+            left: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+            opacity: 0.5;
+        }
+
+        .data-lost-content {
+            margin-left: 1.5rem;
+        }
+
+        .encrypted-section {
+            background: linear-gradient(90deg, rgba(139, 0, 0, 0.1), rgba(42, 42, 58, 0.3));
+            position: relative;
+        }
+
+        .encrypted-section .section-header {
+            cursor: not-allowed;
+            background: linear-gradient(90deg, rgba(139, 0, 0, 0.2), rgba(42, 42, 58, 0.4));
+        }
+
+        .encrypted-title {
+            background: repeating-linear-gradient(
+                45deg,
+                #000,
+                #000 1px,
+                #111 1px,
+                #111 2px
+            );
+            color: #000;
+            padding: 0.1rem 0.3rem;
+            border-radius: 1px;
+            letter-spacing: 2px;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #222;
+        }
+
+        .encrypted-icon {
+            color: #8b0000 !important;
+        }
+
+        .access-warning {
+            background-color: rgba(218, 165, 32, 0.1);
+            border: 1px solid rgba(218, 165, 32, 0.3);
+            border-radius: 2px;
+            padding: 0.8rem 1rem;
+            margin: 1.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 0.85rem;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .access-warning i {
+            color: var(--warning-color);
+            font-size: 1.2rem;
+        }
+
+        .access-warning strong {
+            color: var(--warning-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .footer {
+            background-color: var(--secondary-dark);
+            padding: 1.5rem 2rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-purple), transparent);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .footer-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(42, 42, 58, 0.5);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            opacity: 0.7;
+            letter-spacing: 0.5px;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-purple);
+        }
+
+        .footer-corporate {
+            text-align: center;
+            font-style: italic;
+            opacity: 0.7;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeInModal 0.3s ease-out;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: var(--panel-bg);
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+            max-width: 500px;
+            width: 90%;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            position: relative;
+            animation: modalSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-30px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-purple), transparent);
+        }
+
+        .modal-header {
+            background: linear-gradient(90deg, rgba(20, 20, 33, 0.9), rgba(42, 42, 58, 0.8));
+            padding: 1rem 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal-body {
+            padding: 1.2rem;
+            line-height: 1.6;
+            font-size: 0.9rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.2rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            background-color: rgba(20, 20, 33, 0.5);
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: fadeInModal 0.3s ease-out;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid transparent;
+            border-top-color: var(--accent-purple);
+            border-right-color: var(--accent-purple);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1.5rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            animation: pulseText 1.5s infinite;
+        }
+
+        @keyframes pulseText {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .dossier-loading {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            background-color: var(--panel-bg);
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .dossier-loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 2px solid transparent;
+            border-top-color: var(--accent-purple);
+            border-right-color: var(--accent-purple);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        /* НОВЫЕ СТИЛИ ДЛЯ ДОПОЛНИТЕЛЬНЫХ СИСТЕМ */
+
+        /* Система обновлений в реальном времени */
+        .live-updates-panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+            position: relative;
+        }
+
+        .live-updates-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-purple), transparent);
+        }
+
+        .updates-header {
+            background: linear-gradient(90deg, rgba(20, 20, 33, 0.9), rgba(42, 42, 58, 0.8));
+            padding: 0.8rem 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .updates-header h3 {
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            color: var(--accent-purple);
+        }
+
+        .updates-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #ff4757;
+            border-radius: 50%;
+            animation: pulseLive 1s infinite;
+        }
+
+        @keyframes pulseLive {
+            0%, 100% { 
+                opacity: 1;
+                box-shadow: 0 0 10px #ff4757;
+            }
+            50% { 
+                opacity: 0.5;
+                box-shadow: 0 0 5px #ff4757;
+            }
+        }
+
+        .updates-list {
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+
+        .update-item {
+            padding: 0.8rem;
+            border-bottom: 1px solid rgba(42, 42, 58, 0.5);
+            font-size: 0.85rem;
+            animation: slideInRight 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .update-item:last-child {
+            border-bottom: none;
+        }
+
+        .update-item.new {
+            background-color: rgba(106, 13, 173, 0.1);
+            border-left: 2px solid var(--accent-purple);
+        }
+
+        .update-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .update-content {
+            line-height: 1.4;
+        }
+
+        .update-type {
+            display: inline-block;
+            padding: 0.1rem 0.4rem;
+            border-radius: 1px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            margin-right: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .type-medical { background-color: rgba(46, 139, 87, 0.2); color: #90ee90; }
+        .type-operational { background-color: rgba(106, 13, 173, 0.2); color: #b19cd9; }
+        .type-system { background-color: rgba(42, 42, 58, 0.5); color: var(--text-secondary); }
+        .type-warning { background-color: rgba(218, 165, 32, 0.2); color: #ffd700; }
+        .type-critical { background-color: rgba(139, 0, 0, 0.2); color: #ff6b6b; }
+
+        /* Тактические схемы */
+        .tactical-schemes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .scheme-card {
+            background-color: rgba(42, 42, 58, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .scheme-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-purple);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .scheme-card.selected {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 20px rgba(106, 13, 173, 0.2);
+        }
+
+        .scheme-image {
+            width: 100%;
+            height: 200px;
+            background-color: #0a0a0f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scheme-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+
+        .scheme-card:hover .scheme-image img {
+            transform: scale(1.05);
+        }
+
+        .scheme-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, transparent 50%, rgba(10, 10, 15, 0.9) 100%);
+        }
+
+        .scheme-info {
+            padding: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .scheme-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .scheme-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .scheme-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(139, 0, 0, 0.7);
+            color: #fff;
+            padding: 0.2rem 0.5rem;
+            border-radius: 1px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            z-index: 2;
+        }
+
+        .scheme-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeInModal 0.3s ease-out;
+        }
+
+        .scheme-modal-content {
+            background-color: var(--panel-bg);
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+            max-width: 900px;
+            width: 95%;
+            max-height: 90vh;
+            overflow: hidden;
+            position: relative;
+            animation: modalSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .scheme-modal-header {
+            background: linear-gradient(90deg, rgba(20, 20, 33, 0.9), rgba(42, 42, 58, 0.8));
+            padding: 1rem 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .scheme-modal-body {
+            padding: 1.5rem;
+            max-height: calc(90vh - 120px);
+            overflow-y: auto;
+        }
+
+        .scheme-details {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .scheme-details {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .scheme-full-image {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            background-color: #000;
+        }
+
+        .scheme-annotations {
+            background-color: rgba(42, 42, 58, 0.5);
+            padding: 1rem;
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+        }
+
+        .annotation-item {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(42, 42, 58, 0.8);
+        }
+
+        .annotation-item:last-child {
+            border-bottom: none;
+        }
+
+        .annotation-marker {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .marker-entry { background-color: #2e8b57; }
+        .marker-exit { background-color: #8b0000; }
+        .marker-objective { background-color: #daa520; }
+        .marker-danger { background-color: #ff4757; }
+        .marker-equipment { background-color: #6a0dad; }
+
+        /* Медицинские графики */
+        .medical-charts {
+            margin-top: 1.5rem;
+        }
+
+        .chart-container {
+            background-color: rgba(42, 42, 58, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(42, 42, 58, 0.8);
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.75rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        .medical-timeline {
+            margin-top: 2rem;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 1.5rem;
+            border-left: 2px solid var(--accent-purple);
+            padding-bottom: 0.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 0;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--accent-purple);
+        }
+
+        .timeline-date {
+            font-size: 0.85rem;
+            color: var(--accent-purple);
+            margin-bottom: 0.3rem;
+        }
+
+        .timeline-content {
+            background-color: rgba(42, 42, 58, 0.3);
+            padding: 0.8rem;
+            border-radius: 2px;
+            border: 1px solid rgba(42, 42, 58, 0.5);
+        }
+
+        .timeline-type {
+            display: inline-block;
+            padding: 0.1rem 0.4rem;
+            background-color: rgba(46, 139, 87, 0.2);
+            color: #90ee90;
+            border-radius: 1px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            margin-right: 0.5rem;
+        }
+
+        .type-injury { background-color: rgba(139, 0, 0, 0.2); color: #ff6b6b; }
+        .type-vaccine { background-color: rgba(30, 144, 255, 0.2); color: #87cefa; }
+        .type-checkup { background-color: rgba(218, 165, 32, 0.2); color: #ffd700; }
+
+        /* Анимации для новых элементов */
+        @keyframes highlightPulse {
+            0%, 100% { background-color: rgba(106, 13, 173, 0.1); }
+            50% { background-color: rgba(106, 13, 173, 0.2); }
+        }
+
+        .highlight {
+            animation: highlightPulse 2s ease-in-out;
+        }
+
+        /* Дополнительные медиа-запросы */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .header-status {
+                text-align: left;
+            }
+            
+            .access-levels {
+                grid-template-columns: 1fr;
+            }
+            
+            .data-row {
+                grid-template-columns: 1fr;
+                gap: 0.3rem;
+            }
+            
+            .footer-main {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .footer-links {
+                flex-direction: column;
+                gap: 0.8rem;
+            }
+            
+            .tactical-schemes {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-legend {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            
+            .updates-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">ЗАГРУЗКА ДОСЬЕ...</div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>AURUM CORPORATION</h1>
+                    <p>ARCHIVE ACCESS CONTROL SYSTEM</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <p>System version: 2.8.1</p>
+                <p id="currentDate">Date: 17.01.2059</p>
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>SYSTEM ACTIVE</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Access Panel -->
+        <div class="access-panel" id="accessPanel">
+            <div class="panel-header">
+                <h2><i class="fas fa-key"></i> АУТЕНТИФИКАЦИЯ ДОСТУПА</h2>
+            </div>
+            <div class="panel-content">
+                <div class="access-form">
+                    <div class="form-group">
+                        <label class="form-label">УРОВЕНЬ ДОСТУПА</label>
+                        <input type="text" class="form-input" id="accessLevel" placeholder="ВВЕДИТЕ УРОВЕНЬ ДОСТУПА (3, 3-EX)" autocomplete="off">
+                    </div>
+                    
+                    <div id="levelCards" class="access-levels">
+                        <div class="level-card" data-level="3">
+                            <div class="level-number">3</div>
+                            <div class="level-desc">ПОВЫШЕННЫЙ ДОСТУП</div>
+                        </div>
+                        <div class="level-card level-ex" data-level="3-EX">
+                            <div class="level-number">3-EX</div>
+                            <div class="level-desc">ЭКСКЛЮЗИВНЫЙ ДОСТУП</div>
+                        </div>
+                    </div>
+                    
+                    <div id="passwordSection" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label" id="passwordLabel">ПАРОЛЬ ДОСТУПА</label>
+                            <input type="password" class="form-input" id="password" placeholder="ВВЕДИТЕ ПАРОЛЬ ДОСТУПА" autocomplete="off">
+                        </div>
+                    </div>
+                    
+                    <div id="messageContainer"></div>
+                    
+                    <div class="form-actions">
+                        <button class="btn btn-secondary" onclick="resetForm()">
+                            <i class="fas fa-redo"></i> СБРОС
+                        </button>
+                        <button class="btn btn-primary" onclick="checkAccess()">
+                            <i class="fas fa-unlock"></i> ПОДТВЕРДИТЬ ДОСТУП
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dossier Content -->
+        <div class="dossier-container" id="dossierContainer">
+            <div class="dossier-loading" id="dossierLoading">
+                <div class="dossier-loading-spinner"></div>
+                <div class="loading-text">ДЕШИФРАЦИЯ ДАННЫХ...</div>
+            </div>
+            
+            <div id="dossierContent" style="display: none;">
+                <div class="dossier-header">
+                    <div>
+                        <h1 class="dossier-title">ДОСЬЕ СОТРУДНИКА AURUM CORPORATION</h1>
+                        <p class="dossier-meta">Индекс: A.S.A-<span id="desField1">████</span>-PER-077-Ψ-QTZ | Последнее обновление: <span id="dossierDate">17.01.2059</span></p>
+                    </div>
+                    <div>
+                        <button class="btn btn-secondary" onclick="returnToAccess()">
+                            <i class="fas fa-arrow-left"></i> ВЕРНУТЬСЯ
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Section 1: Идентификаторы и биография -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-id-card"></i> РАЗДЕЛ 1: ИДЕНТИФИКАТОРЫ И БИОГРАФИЧЕСКИЙ ПРОФИЛЬ</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">1.1. ПРИ РОЖДЕНИИ:</div>
+                            <div class="data-value">ИМЯ ЗАШИФРОВАНО. РОДИЛСЯ В ГЕРМАНИИ, ПРЕДПОЛОЖИТЕЛЬНО В СЕМЬЕ СРЕДНЕГО ДОСТАТКА, СВЯЗАННОЙ С ТЕХНИЧЕСКИМИ ИЛИ НАУЧНЫМИ СПЕЦИАЛЬНОСТЯМИ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">1.2. ОБРАЗОВАНИЕ И РАННЕЕ РАЗВИТИЕ:</div>
+                            <div class="data-value">
+                                ПРОЯВЛЯЛ СКЛОННОСТЬ К АНАЛИТИЧЕСКОМУ МЫШЛЕНИЮ, МАТЕМАТИКЕ, ЛОГИКЕ. УЖЕ В ШКОЛЕ ОТЛИЧАЛСЯ ДИСЦИПЛИНИРОВАННОСТЬЮ, МИНИМАЛЬНОЙ ЭМОЦИОНАЛЬНОЙ ЭКСПРЕССИЕЙ, ПРЕДПОЧИТАЛ ИНДИВИДУАЛЬНУЮ РАБОТУ.
+                                <br><br>
+                                РОДНОЙ ЯЗЫК — НЕМЕЦКИЙ, АНГЛИЙСКИЙ ИЗУЧАЛ УГЛУБЛЁННО. ПОЗЖЕ, ЕЩЁ ДО ВЕРБОВКИ, НАЧАЛ ИЗУЧАТЬ РУССКИЙ — ВОЗМОЖНО, ИЗ ИНТЕРЕСА К КУЛЬТУРЕ ИЛИ ИЗ ПРАГМАТИЧНЫХ СООБРАЖЕНИЙ (МИГРАЦИОННЫЕ ТЕНДЕНЦИИ В ЕС ПОСЛЕ ПАНДЕМИИ «ЛЕММА»).
+                            </div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">1.3. СЕМЕЙНОЕ ПОЛОЖЕНИЕ:</div>
+                            <div class="data-value">РОДИТЕЛИ, ВОЗМОЖНО, ПОГИБЛИ ВО ВРЕМЯ ПАНДЕМИИ ИЛИ В РЕЗУЛЬТАТЕ СОЦИАЛЬНЫХ КРИЗИСОВ 2040-Х, ЧТО СДЕЛАЛО ЕГО САМОСТОЯТЕЛЬНЫМ РАНО.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">1.4. ДОВОЕННАЯ СЛУЖБА:</div>
+                            <div class="data-value">
+                                ПОСЛЕ ОКОНЧАНИЯ УЧЁБЫ (ВОЗМОЖНО, ВОЕННО-ТЕХНИЧЕСКОЕ ИЛИ ПОЛИЦЕЙСКОЕ УЧИЛИЩЕ) СЛУЖИЛ В ЕВРОПЕЙСКИХ СИЛАХ, ГДЕ ПРОЯВИЛ СЕБЯ КАК ТАКТИК, СПЕЦИАЛИСТ ПО ЛОГИСТИКЕ И ПРОТИВОДЕЙСТВИЮ ВНУТРЕННИМ УГРОЗАМ.
+                            </div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">1.5. ПРЕДЫДУЩИЕ ОРГАНИЗАЦИИ:</div>
+                            <div class="data-value">
+                                <div class="data-lost">
+                                    <div class="data-lost-content">
+                                        [БОЛЬШАЯ ЧАСТЬ ДАННЫХ ЭТОГО ФРАГМЕНТА БЫЛА УТЕРЯНА В СВЯЗИ С ФИЗИЧЕСКИМ УНИЧТОЖЕНИЕМ АРХИВНЫХ СЕРВЕРОВ PROTECTION COMMITTEE]
+                                        <br><br>
+                                        <strong>ИЗВЕСТНЫЕ ДАННЫЕ:</strong>
+                                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                                            <li>БЫВШИЙ АГЕНТ M.L.D. - "JIMARA" (MOUNTAIN LANDING DIVISION - "JIMARA"), ОТРЯД FERRETS.</li>
+                                            <li>БЫВШИЙ АГЕНТ T.F.B. (TASK FORCE BERSERK), МАСТЕР СЕРЖАНТ, СУБ-ДИВИЗИЯ "АЛЬФА".</li>
+                                            <li>БЫВШИЙ АГЕНТ L.A.S. (LIQUIDATION GROUP AND SECURITY ASSURANCE), ОТРЯД S.A.</li>
+                                            <li>БЫВШИЙ АГЕНТ T.D.O.S. - 'L.A.S.' (THE DEPARTMENT OF SUPERVISION - LIQUIDATION AND SECURITY), АГЕНТ C.S.S.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">1.6. ОЦЕНКА ОТДЕЛА КАДРОВ:</div>
+                            <div class="data-value">НИЗКАЯ ПОТРЕБНОСТЬ В СОЦИАЛИЗАЦИИ, СПОСОБНОСТЬ К ДОЛГОСРОЧНОМУ ВНЕДРЕНИЮ, БОЛЬШОЙ ОПЫТ — БЫЛИ ЗАМЕЧЕНЫ ОТДЕЛОМ КАДРОВ AURUM CORPORATION.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Section 2: Критические идентификаторы и статусный протокол -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-clipboard-check"></i> РАЗДЕЛ 2: КРИТИЧЕСКИЕ ИДЕНТИФИКАТОРЫ И СТАТУСНЫЙ ПРОТОКОЛ</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">2.1. ОПЕРАТИВНЫЙ ПОЗЫВНОЙ:</div>
+                            <div class="data-value">«КВАРЦ» (QUARTZ)</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">2.2. ТЕКУЩИЙ СТАТУС:</div>
+                            <div class="data-value"><span class="classified">ДЕАКТИВИРОВАН. РАБОТА AURUM CORPORATION ПРИОСТАНОВЛЕНА.</span></div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">2.3. ФИЗИЧЕСКОЕ МЕСТОПОЛОЖЕНИЕ (ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ):</div>
+                            <div class="data-value">СЕКТОР СНГ. ПОДСЕКТОР: ЗАПАДНАЯ СИБИРЬ. БАЗА ПЕРЕДЫШКИ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">2.4. ФОРМАЛЬНОЕ ТРУДОУСТРОЙСТВО (ЛЕГЕНДА ПРИКРЫТИЯ):</div>
+                            <div class="data-value">СТАРШИЙ ИНЖЕНЕР ПО БЕЗОПАСНОСТИ ЦЕПОЧЕК ПОСТАВОК, ОТДЕЛ МАТЕРИАЛЬНО-ТЕХНИЧЕСКОГО ОБЕСПЕЧЕНИЯ, SPUNK-DSHH INC. (РОССИЙСКИЙ ФИЛИАЛ). УДОСТОВЕРЕНИЕ № S-RU-LOG-8874.</div>
+                        </div>
+                        
+                        <!-- Restricted content for level 3-EX -->
+                        <div id="section2Restricted" style="display: none;">
+                            <div class="data-row">
+                                <div class="data-label">2.5. ПОДРАЗДЕЛЕНИЕ A.S.A.:</div>
+                                <div class="data-value">DEPARTMENT OF EXTERNAL SECURITY (<span id="desField2">D.E.S</span>). СПЕЦИАЛИЗАЦИЯ: ДОЛГОСРОЧНОЕ ВНЕДРЕНИЕ, СБОР КОМПРОМАТА, "НЕПРЯМЫЕ ДЕЙСТВИЯ".</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">2.6. ВНУТРЕННЕЕ ЗВАНИЕ / ДОЛЖНОСТНАЯ КАТЕГОРИЯ A.S.A.:</div>
+                                <div class="data-value">ЛЕЙТЕНАНТ A.S.A. (КАТЕГОРИЯ L3). ПРИМЕЧАНИЕ: РАБОТАЕТ В ОДИНОЧНОМ РЕЖИМЕ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">2.7. УРОВНИ ДОПУСКА:</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>УРОВЕНЬ ДОПУСКА SPUNK-DSHH: 3 (СЕКРЕТНЫЙ). ПОДТВЕРЖДЕН 12.04.2057.</li>
+                                        <li>УРОВЕНЬ ДОПУСКА AURUM CORPORATION (ВНУТРЕННИЙ): ДОСТУП АГЕНТА КОРПОРАЦИИ.</li>
+                                        <li>УРОВЕНЬ ДОПУСКА К ИНФОРМАЦИИ О ПАТОГЕНАХ: ТОЛЬКО ОБЩАЯ ИНФОРМАЦИЯ О СВОЙСТВАХ И УГРОЗАХ. ЗАПРЕЩЕН ДОСТУП К МЕТОДИКАМ СИНТЕЗА И ЭКСПЕРИМЕНТАЛЬНЫМ ОБРАЗЦАМ.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Section 3: Биометрический контур и физический капсул -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-dna"></i> РАЗДЕЛ 3: БИОМЕТРИЧЕСКИЙ КОНТУР И ФИЗИЧЕСКИЙ КАПСУЛ</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">3.1. БИОЛОГИЧЕСКИЕ И АНТРОПОМЕТРИЧЕСКИЕ ДАННЫЕ:</div>
+                            <div class="data-value"></div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Происхождение (Генетическое / Документальное):</div>
+                            <div class="data-value">ГЕРМАНИЯ, Г. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>. ГРАЖДАНСТВО: ГРАЖДАНИН ЕВРОСОЮЗА (ДОКУМЕНТ АННУЛИРОВАН)</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Возраст:</div>
+                            <div class="data-value">26 ЗЕМНЫХ ЛЕТ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Рост / Вес:</div>
+                            <div class="data-value">Рост: 176 СМ. Вес: 71 КГ (± 1.5 КГ В ЗАВИСИМОСТИ ОТ ФАЗЫ ОПЕРАЦИИ).</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Группа крови и резус-фактор:</div>
+                            <div class="data-value">0(I) Rh+. В БАЗЕ ДАННЫХ МЕДПУНКТА AURUM ОТМЕЧЕН КАК "УНИВЕРСАЛЬНЫЙ ДОНОР, ПРИОРИТЕТНЫЙ РЕСУРС ПРИ МАССОВЫХ ПОТЕРЯХ".</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Генетический маркер (Сокращенный профиль):</div>
+                            <div class="data-value">G-PROFILE: EUR-CENT-01A. ОТСУТСТВИЕ ЯВНЫХ ГЕНЕТИЧЕСКИХ ПРЕДРАСПОЛОЖЕННОСТЕЙ К ИЗВЕСТНЫМ НАСЛЕДСТВЕННЫМ ЗАБОЛЕВАНИЯМ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Иммунный статус:</div>
+                            <div class="data-value">ПРИВИТ ПО ПОЛНОЙ СХЕМЕ AURUM (ВКЛЮЧАЯ ЭКСПЕРИМЕНТАЛЬНЫЕ АНТИГЕНЫ К ШТАММАМ "ЛЕММА", "ОМЕГА"). ТИТР АНТИТЕЛ В НОРМЕ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Физическая конституция:</div>
+                            <div class="data-value">МЕЗОМОРФ С ПРИЗНАКАМИ ЭКТОМОРФИИ. КОЭФФИЦИЕНТ СООТНОШЕНИЯ МЫШЕЧНОЙ И ЖИРОВОЙ МАССЫ: 0.89 (ОПТИМАЛЬНО ДЛЯ ВЫНОСЛИВОСТИ). ОТМЕЧАЕТСЯ ПОВЫШЕННАЯ ПЛОТНОСТЬ КОСТНОЙ ТКАНИ (НА 8% ВЫШЕ СРЕДНЕЙ), ВЕРОЯТНО, ГЕНЕТИЧЕСКАЯ ОСОБЕННОСТЬ.</div>
+                        </div>
+                        
+                        <div class="data-row">
+                            <div class="data-label">3.2. ВНЕШНИЕ ИДЕНТИФИКАТОРЫ И МАНЕРЫ:</div>
+                            <div class="data-value"></div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Волосы:</div>
+                            <div class="data-value">ЦВЕТ — ТЕМНЫЙ. СТРУКТУРА — ПРЯМАЯ, СРЕДНЕЙ ГУСТОТЫ. СТИЛЬ — "ФУНКЦИОНАЛЬНАЯ НЕПРИЧЕСАННОСТЬ".</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Глаза:</div>
+                            <div class="data-value">ЦВЕТ — <span class="redacted">[ДАННЫЕ УДАЛЕНЫ В ЦЕЛЯХ ОПЕРАТИВНОЙ БЕЗОПАСНОСТИ]</span>. ОСОБЕННОСТИ: МИНИМАЛЬНАЯ МИМИЧЕСКАЯ АКТИВНОСТЬ ВОКРУГ ГЛАЗНИЦ, ЧТО ЗАТРУДНЯЕТ ВИЗУАЛЬНОЕ ОПРЕДЕЛЕНИЕ ЭМОЦИЙ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Отличительные черты:</div>
+                            <div class="data-value">НЕЗНАЧИТЕЛЬНЫЙ ПЕРЕЛОМ ПЕРЕНОСИЦЫ (ЗАФИКСИРОВАН В 17 ЛЕТ, НЕ КОРРЕКТИРОВАЛСЯ). ОТСУТСТВУЮТ ВИДИМЫЕ ТАТУИРОВКИ, ШРАМЫ ИЛИ ПИРСИНГ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Осанка и движения:</div>
+                            <div class="data-value">ОСАНКА — ПРЯМАЯ, НЕ НАПРЯЖЕННАЯ. ДВИЖЕНИЯ — ЭКОНОМНЫЕ, ПЛАВНЫЕ, ЛИШЕННЫЕ ЛИШНЕЙ КИНЕТИКИ. В ПОКОЕ СКЛОНЕН К НЕПОДВИЖНОСТИ. ВЫСОКИЙ БАЛЛ В ТЕСТЕ "<span class="redacted">████</span>" (СПОСОБНОСТЬ ПОВТОРЯТЬ ДВИЖЕНИЯ ЦЕЛИ БЕЗ ВИДИМОГО НАПРЯЖЕНИЯ).</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Section 4: Психологический фактор и эмоциональный контур -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-brain"></i> РАЗДЕЛ 4: ПСИХОЛОГИЧЕСКИЙ ФАКТОР И ЭМОЦИОНАЛЬНЫЙ КОНТУР</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">4.1. БАЗОВЫЙ ПСИХОТИП:</div>
+                            <div class="data-value">ПРАГМАТИК-СТРАТЕГ (PS-7). ПОДТИП: "ХОЛОДНЫЙ АНАЛИТИК".</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">4.2. РЕЗУЛЬТАТЫ ПОСЛЕДНЕГО ПСИХОТЕСТА (15.07.2058):</div>
+                            <div class="data-value"></div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Логико-аналитический индекс (LAI):</div>
+                            <div class="data-value">9.2/10 (ВЫДАЮЩИЙСЯ).</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Индекс эмоциональной регуляции (ERI):</div>
+                            <div class="data-value">8.7/10 (ВЫСОКИЙ). ОСОБО ОТМЕЧЕНА СПОСОБНОСТЬ К "ЭМОЦИОНАЛЬНОЙ КОНСЕРВАЦИИ" — ОТСРОЧЕННОЙ ОБРАБОТКЕ СТРЕССА БЕЗ ПОТЕРИ ЭФФЕКТИВНОСТИ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Индекс риска (RI):</div>
+                            <div class="data-value">5.1/10 (НИЗКИЙ-СРЕДНИЙ). ПРЕДПОЧИТАЕТ МИНИМИЗИРОВАННЫЙ РИСК ПРИ МАКСИМАЛЬНОЙ ВЫГОДЕ. НЕ СКЛОНЕН К АЗАРТУ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Индекс конформности/лояльности (CLI):</div>
+                            <div class="data-value">8.9/10 (ВЫСОКИЙ). ЛОЯЛЬНОСТЬ ВОСПРИНИМАЕТСЯ КАК РАЦИОНАЛЬНЫЙ ДОГОВОР. ВЫСОКАЯ ВНУТРЕННЯЯ ДИСЦИПЛИНА.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Показатель эмпатии (SEP):</div>
+                            <div class="data-value">6.0/10 (ФУНКЦИОНАЛЬНАЯ НОРМА). РАЗВИТА КОГНИТИВНАЯ ЭМПАТИЯ (ПОНИМАНИЕ МОТИВОВ), АФФЕКТИВНАЯ ЭМПАТИЯ (СОПЕРЕЖИВАНИЕ) — НА СРЕДНЕМ УРОВНЕ, ЧТО СЧИТАЕТСЯ ОПТИМАЛЬНЫМ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Устойчивость к промыванию сознания и внушению (по шкале "<span class="redacted">██████</span>"):</div>
+                            <div class="data-value">87%. ПРОШЕЛ КУРС "<span class="redacted">███████ ██████</span>".</div>
+                        </div>
+                        
+                        <div class="data-row">
+                            <div class="data-label">4.3. КЛЮЧЕВЫЕ ПСИХОЛОГИЧЕСКИЕ МЕХАНИЗМЫ:</div>
+                            <div class="data-value"></div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Принятие решений:</div>
+                            <div class="data-value">МОДЕЛЬ "ОБСЕРВАТОРИЯ-ДЕЙСТВИЕ". ДЛИТЕЛЬНАЯ ФАЗА НАБЛЮДЕНИЯ И АНАЛИЗА, ЗАТЕМ БЫСТРОЕ И РЕШИТЕЛЬНОЕ ДЕЙСТВИЕ. ИНЕРЦИЯ МИНИМАЛЬНА.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Реакция на стресс:</div>
+                            <div class="data-value">ТИП "ФОКУС". ВМЕСТО ПАНИКИ ИЛИ АГРЕССИИ — СУЖЕНИЕ ВНИМАНИЯ ДО КЛЮЧЕВЫХ ПАРАМЕТРОВ ЗАДАЧИ, ОТСЕВ "ШУМА". ФИЗИОЛОГИЧЕСКИЕ ПОКАЗАТЕЛИ (ПУЛЬС, ДАВЛЕНИЕ) ПОВЫШАЮТСЯ НЕЗНАЧИТЕЛЬНО.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Потенциальные девиации (Отчёт "<span class="redacted">██████</span>"):</div>
+                            <div class="data-value">ВСПЫШКИ РАЗДРАЖЕНИЯ ПРИ СТОЛКНОВЕНИИ С "ИРРАЦИОНАЛЬНЫМ САБОТАЖЕМ" ИЛИ ГРУБЫМ НЕПРОФЕССИОНАЛИЗМОМ. СКЛОННОСТЬ ИЗОЛИРОВАТЬСЯ ОТ КОЛЛЕКТИВНЫХ НЕФОРМАЛЬНЫХ АКТИВНОСТЕЙ, ЧТО МОЖЕТ ВОСПРИНИМАТЬСЯ КАК НЕДОСТАТОК "КОМАНДНОГО ДУХА".</div>
+                        </div>
+                        
+                        <div class="data-row">
+                            <div class="data-label">4.4. СОН И ОТДЫХ:</div>
+                            <div class="data-value">ЦИКЛ СНА — 5.5-6 ЧАСОВ В СУТКИ. ПРЕИМУЩЕСТВЕННО ГЛУБОКАЯ ФАЗА. МОЖЕТ ФУНКЦИОНИРОВАТЬ БЕЗ СНА ДО 48 ЧАСОВ С ИСПОЛЬЗОВАНИЕМ СТИМУЛЯТОРОВ БЕЗ ЗНАЧИТЕЛЬНОЙ ПОТЕРИ ЭФФЕКТИВНОСТИ. ПРЕДПОЧИТАЕМЫЙ МЕТОД РЕЛАКСАЦИИ: ИЗОЛИРОВАННОЕ ПРОСЛУШИВАНИЕ КЛАССИЧЕСКОЙ МУЗЫКИ (ЭПОХА БАРОККО).</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encrypted Sections (for level 3) - теперь только 5, 6, 7 -->
+                <div id="encryptedSections" style="display: none;">
+                    <!-- Section 5 Encrypted -->
+                    <div class="dossier-section encrypted-section" onclick="showEncryptedWarning(5)">
+                        <div class="section-header">
+                            <h3><i class="fas fa-ban encrypted-icon"></i> РАЗДЕЛ 5: <span class="encrypted-title">██████ ████████ ████████ ███ ███████████ █ ███</span></h3>
+                            <i class="fas fa-lock encrypted-icon"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Section 6 Encrypted -->
+                    <div class="dossier-section encrypted-section" onclick="showEncryptedWarning(6)">
+                        <div class="section-header">
+                            <h3><i class="fas fa-ban encrypted-icon"></i> РАЗДЕЛ 6: <span class="encrypted-title">██████ ████████ █████ █████████ ███████ █ ███</span></h3>
+                            <i class="fas fa-lock encrypted-icon"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Section 7 Encrypted -->
+                    <div class="dossier-section encrypted-section" onclick="showEncryptedWarning(7)">
+                        <div class="section-header">
+                            <h3><i class="fas fa-ban encrypted-icon"></i> РАЗДЕЛ 7: <span class="encrypted-title">█████████ ██████ ████████ █████████ ███████</span></h3>
+                            <i class="fas fa-lock encrypted-icon"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Restricted Sections (5, 6, 7) - только для 3-EX -->
+                <div id="restrictedSections" style="display: none;">
+                    <!-- Section 5 -->
+                    <div class="dossier-section" id="section5">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <h3><i class="fas fa-crosshairs"></i> РАЗДЕЛ 5: ОПЕРАТИВНЫЙ АРСЕНАЛ И СПЕЦИАЛИЗАЦИЯ В <span id="desField3">D.E.S</span>.</h3>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div class="data-row">
+                                <div class="data-label">5.1. ПЕРВИЧНАЯ СПЕЦИАЛИЗАЦИЯ:</div>
+                                <div class="data-value">АГЕНТ ВНЕДРЕНИЯ И АКТИВНЫХ МЕР (INFILTRATION & DIRECT ACTION).</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">5.2. ВТОРИЧНАЯ СПЕЦИАЛИЗАЦИЯ:</div>
+                                <div class="data-value">СПЕЦИАЛИСТ ПО ОБЕСПЕЧЕНИЮ БЕЗОПАСНОСТИ ЛОГИСТИЧЕСКИХ ЦЕПОЧЕК (LOGISTICS SECURITY).</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">5.3. ПОДТВЕРЖДЕННЫЕ КВАЛИФИКАЦИИ И СЕРТИФИКАТЫ A.S.A.:</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">Тактическая подготовка:</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>ПРОДВИНУТЫЙ КУРС БОЯ В ЗАМКНУТОМ ПРОСТРАНСТВЕ (CQB). АКЦЕНТ НА РАБОТУ В ПАРЕ И "ОЧИСТКУ" ПОМЕЩЕНИЙ ЛАБОРАТОРНОГО ТИПА.</li>
+                                        <li>ПРОДВИНУТАЯ ПОДГОТОВКА ПО СКРЫТНОМУ ПЕРЕМЕЩЕНИЮ, МАСКИРОВКЕ И ВЫЖИВАНИЮ В УСЛОВИЯХ УМЕРЕННОГО И СУРОВОГО КЛИМАТА (АКТУАЛЬНО ДЛЯ СИБИРИ).</li>
+                                        <li>ДЕЙСТВИЯ НА ЗАГРЯЗНЕННЫХ (РАДИО-, ХИМ-, БИО-) ТЕРРИТОРИЯХ. ИСПОЛЬЗОВАНИЕ СООТВЕТСТВУЮЩЕЙ ЭКИПИРОВКИ.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">Техническая и информационная подготовка:</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>БАЗОВАЯ КРИПТОГРАФИЯ, СТЕГАНОГРАФИЯ, СОЗДАНИЕ И ОБНАРУЖЕНИЕ ТАЙНИКОВ.</li>
+                                        <li>ОСНОВЫ РАДИОЭЛЕКТРОННОЙ БОРЬБЫ (РЭБ), ОБНАРУЖЕНИЕ И ПОСТАНОВКА ПОМЕХ, РАБОТА С ЗАШИФРОВАННЫМИ КАНАЛАМИ СВЯЗИ.</li>
+                                        <li>ПРОТИВОДЕЙСТВИЕ ЦИФРОВОЙ СЛЕЖКЕ, ВЫЯВЛЕНИЕ ЗАКЛАДОК В ЭЛЕКТРОННЫХ УСТРОЙСТВАХ.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">Лингвистический и культурный профиль:</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ЯЗЫКИ:</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>НЕМЕЦКИЙ: РОДНОЙ (УРОВЕНЬ C2).</li>
+                                        <li>РУССКИЙ: СВОБОДНОЕ ВЛАДЕНИЕ (СЕРТИФИКАТ C1). БЕЗ АКЦЕНТА, С ПОНИМАНИЕМ РЕГИОНАЛЬНЫХ ОСОБЕННОСТЕЙ И СЛЕНГА.</li>
+                                        <li>АНГЛИЙСКИЙ: СВОБОДНОЕ ВЛАДЕНИЕ (СЕРТИФИКАТ C1).</li>
+                                        <li>ПОЛЬСКИЙ: БАЗОВЫЙ (А2). ДОСТАТОЧНО ДЛЯ ОРИЕНТИРОВАНИЯ И ПРОСТОГО ОБЩЕНИЯ.</li>
+                                        <li>УКРАИНСКИЙ: БАЗОВОЕ ПОНИМАНИЕ (A2).</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">КУЛЬТУРНЫЕ КОМПЕТЕНЦИИ:</div>
+                                <div class="data-value">ГЛУБОКОЕ ИЗУЧЕНИЕ СОЦИАЛЬНЫХ ПРОЦЕССОВ, МЕНТАЛИТЕТА И КРИМИНАЛЬНОЙ СРЕДЫ НА ТЕРРИТОРИИ СНГ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">Медицинская подготовка:</div>
+                                <div class="data-value">РАСШИРЕННЫЙ КУРС ПОЛЕВОЙ МЕДИЦИНЫ С АКЦЕНТОМ НА ТРАВМАТОЛОГИЮ И БИОХИМИЧЕСКИЕ ПОРАЖЕНИЯ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">Знание угроз (THREAT ASSESSMENT):</div>
+                                <div class="data-value">ДЕТАЛЬНО ИЗУЧЕНЫ ТАКТИКО-ТЕХНИЧЕСКИЕ ХАРАКТЕРИСТИКИ, МОТИВАЦИЯ И МЕТОДЫ РАБОТЫ ГРУППИРОВОК. ОСОБЫЙ АКЦЕНТ НА: URU (ТАКТИКА ВНЕДРЕНИЯ И КОМПРОМЕТАЦИИ) И COR (РЕЛИГИОЗНЫЙ ФАНАТИЗМ, НЕПРЕДСКАЗУЕМОСТЬ, ТЕРАКТЫ САМОПОДРЫВА).</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">5.4. СТАНДАРТНЫЙ НАБОР СНАРЯЖЕНИЯ (APPROVED LOADOUT L3):</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">СРЕДСТВА СВЯЗИ И НАБЛЮДЕНИЯ:</div>
+                                <div class="data-value">ПЛАНШЕТ С ЗАЩИЩЕННЫМ КАНАЛОМ СВЯЗИ. 3x МИНИАТЮРНЫЕ КАМЕРЫ НАБЛЮДЕНИЯ С ПИТАНИЕМ ОТ АККУМУЛЯТОРА.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ЗАЩИТНОЕ СНАРЯЖЕНИЕ:</div>
+                                <div class="data-value">ПОЛНОКОМПЛЕКТНЫЙ ТАКТИЧЕСКИЙ ШЛЕМ С ИНТЕГРИРОВАННОЙ СИСТЕМОЙ НОЧНОГО ВИДЕНИЯ И ТЕРМОВИЗОРОМ (ПОКОЛЕНИЕ 3+). МОДУЛЬНЫЙ ТАКТИЧЕСКИЙ ЖИЛЕТ "<span class="redacted">███████</span>-L" С КЕРАМИЧЕСКИМИ ВСТАВКАМИ УРОВНЯ IIIA. ЗАЩИТА ОТ ОСКОЛКОВ И ПУЛЬ ПИСТОЛЕТНЫХ КАЛИБРОВ.</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Section 6 -->
+                    <div class="dossier-section" id="section6">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <h3><i class="fas fa-history"></i> РАЗДЕЛ 6: ОПЕРАТИВНАЯ ИСТОРИЯ И ЗНАЧИМЫЕ ОПЕРАЦИИ В СНГ</h3>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div class="data-row">
+                                <div class="data-label">6.1. ОБЩИЙ СТАЖ В A.S.A.:</div>
+                                <div class="data-value">3 ГОДА, 4 МЕСЯЦА.</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">6.2. КЛЮЧЕВЫЕ ОПЕРАЦИИ (КРАТКИЙ ОБЗОР):</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ОПЕРАЦИЯ "<span class="redacted">██████</span>" (2056):</div>
+                                <div class="data-value">ПЕРВОЕ ЗАДАНИЕ НА ТЕРРИТОРИИ СНГ. ВНЕДРЕНИЕ В ГРУППИРОВКУ МАРОДЕРОВ, КОНТРОЛИРУЮЩУЮ Ж/Д ВЕТКУ К ОДНОМУ ИЗ УДАЛЕННЫХ ЛАГЕРЕЙ SPUNK. ЦЕЛЬ: ОЦЕНКА УГРОЗЫ И ВОЗМОЖНОСТЬ ПЕРЕКУПА. РЕЗУЛЬТАТ: ГРУППИРОВКА НЕЙТРАЛИЗОВАНА СИЛАМИ A.S.A. ПО ПЕРЕДАННЫМ КООРДИНАТАМ. ВЫЯВЛЕН КАНАЛ УТЕЧКИ ИНФОРМАЦИИ ИЗ НИЗШЕГО ЗВЕНА LOGISTICS SPUNK.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ОПЕРАЦИЯ "<span class="redacted">████████</span>" (2057):</div>
+                                <div class="data-value">ОБЕСПЕЧЕНИЕ БЕЗОПАСНОСТИ ТРАНСПОРТИРОВКИ КРИТИЧЕСКОГО ГРУЗА — КОНТЕЙНЕРА С ОБРАЗЦАМИ ВИРУСА "ОМЕГА" ИЗ ПУНКТА "А" В СИБИРСКИЙ ЦЕНТР. МАРШРУТ ПРОХОДИЛ ЧЕРЕЗ НЕКОНТРОЛИРУЕМУЮ ТЕРРИТОРИЮ. РЕЗУЛЬТАТ: ОТБИТА ПОПЫТКА НАПАДЕНИЯ НЕИДЕНТИФИЦИРОВАННОЙ ГРУППЫ (ПОДОЗРЕНИЕ НА АГЕНТОВ SHF). ГРУЗ ДОСТАВЛЕН ЦЕЛЫМ И НЕВРЕДИМЫМ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ОПЕРАЦИЯ "<span class="redacted">██████</span>" (2058):</div>
+                                <div class="data-value">РАССЛЕДОВАНИЕ СЕРИИ СТРАННЫХ "ПРОПАЖ" НЕБОЛЬШИХ ПАРТИЙ МЕДИКАМЕНТОВ И РАСХОДНИКОВ ИЗ СКЛАДОВ SPUNK В ЗАПАДНОЙ СИБИРИ. ПОДОЗРЕНИЕ НА СУЩЕСТВОВАНИЕ "ТЕНЕВОГО СКЛАДА" ИЛИ ПОДПОЛЬНОЙ ЛАБОРАТОРИИ, ВОЗМОЖНО СВЯЗАННОЙ С URU.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ИНЦИДЕНТ "<span class="redacted">█████ █████</span>" (ДАТА УДАЛЕНА):</div>
+                                <div class="data-value">КЛАССИФИЦИРОВАНО. УЧАСТИЕ В ЛИКВИДАЦИИ ЧС, СВЯЗАННОЙ С НЕСАНКЦИОНИРОВАННЫМ ВЫПУСКОМ МУТАНТА КЛАССА 3 НА ОДНОМ ИЗ ОБЪЕКТОВ. ДЕЙСТВИЯ ПРИЗНАНЫ ЭФФЕКТИВНЫМИ.</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">6.3. ПОКАЗАТЕЛИ ЭФФЕКТИВНОСТИ (ЗА ПОСЛЕДНИЙ ГОД):</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>УСПЕШНО ЗАВЕРШЕННЫХ ОПЕРАЦИЙ: 11.</li>
+                                        <li>ПРЕСЕЧЕННЫХ ПОПЫТОК ПРОНИКНОВЕНИЯ: 4.</li>
+                                        <li>ЗАДЕРЖАННЫХ/НЕЙТРАЛИЗОВАННЫХ АГЕНТОВ ВРАЖДЕБНЫХ СТРУКТУР: 7.</li>
+                                        <li>ПРЕДОТВРАЩЕННЫХ УТЕЧЕК МАТЕРИАЛОВ: ОЦЕНКА НА 4.7 МЛН ДОЛЛАРОВ.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Section 7 -->
+                    <div class="dossier-section" id="section7">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <h3><i class="fas fa-network-wired"></i> РАЗДЕЛ 7: ВНУТРЕННИЕ СВЯЗИ, ОТЧЕТНОСТЬ И ИЕРАРХИЯ</h3>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div class="data-row">
+                                <div class="data-label">7.1. НЕПОСРЕДСТВЕННОЕ РУКОВОДСТВО:</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">НЕПОСРЕДСТВЕННЫЙ НАЧАЛЬНИК:</div>
+                                <div class="data-value">КАПИТАН A.S.A.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">НЕПОСРЕДСТВЕННОЕ РУКОВОДСТВО:</div>
+                                <div class="data-value">КОМАНДИР ДЕПАРТАМЕНТОВ A.S.A, ЗАМЕСТИТЕЛЬ ДИРЕКТОРА A.S.A, ДИРЕКТОР A.S.A, КОМАНДУЮЩИЙ СОСТАВ AURUM.</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">7.2. ВЗАИМОДЕЙСТВИЕ С ПОДРАЗДЕЛЕНИЯМИ SPUNK-DSHH:</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">ОТДЕЛ ЛОГИСТИКИ (РФ-ФИЛИАЛ):</div>
+                                <div class="data-value">ОФИЦИАЛЬНЫЕ КОНТАКТЫ ЧЕРЕЗ ЛЕГЕНДУ. ОТНОШЕНИЯ: ФОРМАЛЬНО-ДЕЛОВЫЕ. ИМЕЕТ РЕПУТАЦИЮ "ПРИДИРЧИВОГО, НО КОМПЕТЕНТНОГО ПРОВЕРЯЮЩЕГО". ПОЛУЧАЕТ ОГРАНИЧЕННУЮ ИНФОРМАЦИЮ О МАРШРУТАХ И ГРУЗАХ.</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">7.3. ВЗАИМОДЕЙСТВИЕ ВНУТРИ AURUM:</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">D.I.S.:</div>
+                                <div class="data-value">ВЗАИМОДЕЙСТВИЕ НА УРОВНЕ ОБМЕНА ИНФОРМАЦИЕЙ О ПОДОЗРИТЕЛЬНОЙ АКТИВНОСТИ. ОТНОШЕНИЯ НЕЙТРАЛЬНЫЕ.</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">7.4. СЕТЬ КОНТАКТОВ ВНЕ КОМПЛЕКСА (ПО ЛЕГЕНДЕ):</div>
+                                <div class="data-value">НЕСКОЛЬКО КОНТАКТОВ В МЕСТНЫХ ЛОГИСТИЧЕСКИХ КОМПАНИЯХ И ОХРАННЫХ СТРУКТУРАХ. ВСЕ ПРОЙДУТ ПРОВЕРКУ НА БЕЗУБЫТОЧНОСТЬ. ИСПОЛЬЗУЮТСЯ ДЛЯ СБОРА ФОНОВОЙ ИНФОРМАЦИИ.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Section 8: Оценка лояльности, уязвимостей и потенциала -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-user-shield"></i> РАЗДЕЛ 8: ОЦЕНКА ЛОЯЛЬНОСТИ, УЯЗВИМОСТЕЙ И ПОТЕНЦИАЛА</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">8.1. ОЦЕНКА ЛОЯЛЬНОСТИ (ОТДЕЛ "<span class="redacted">█████</span>", ОТЧЕТ #<span class="redacted">███-███</span>-Ψ):</div>
+                            <div class="data-value"></div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Лояльность AURUM CORPORATION:</div>
+                            <div class="data-value">ВЫСОКАЯ (УРОВЕНЬ 9/10). ВОСПРИНИМАЕТ AURUM КАК ВОПЛОЩЕНИЕ ПРИНЦИПОВ РАЦИОНАЛЬНОСТИ, ПРОФЕССИОНАЛИЗМА И СИСТЕМНОГО ПОДХОДА. ЭТО СООТВЕТСТВУЕТ ЕГО ВНУТРЕННЕЙ КАРТИНЕ МИРА. КОРПОРАТИВНАЯ КУЛЬТУРА AURUM ДАЁТ ЕМУ ЧУВСТВО ПРЕДСКАЗУЕМОСТИ И КОНТРОЛЯ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Лояльность МИССИИ SPUNK-DSHH:</div>
+                            <div class="data-value">УСЛОВНО-ВЫСОКАЯ (УРОВЕНЬ 7/10). БОРЬБА С "ЛЕММОЙ" И ВНЕШНИМИ УГРОЗАМИ ВОСПРИНИМАЕТСЯ КАК СОЦИАЛЬНО ЗНАЧИМАЯ И ЛОГИЧНАЯ ЦЕЛЬ, ОПРАВДЫВАЮЩАЯ СУЩЕСТВОВАНИЕ СТРУКТУРЫ. К ЭТИЧЕСКИМ ДИЛЕММАМ ЭКСПЕРИМЕНТОВ ОТНОСИТСЯ С ПОЗИЦИИ "ИНСТРУМЕНТАЛЬНОГО УТИЛИТАРИЗМА": ЕСЛИ ПРОЦЕСС ВЕДЁТ К ЦЕЛИ (ВАКЦИНА, СУПЕРСОЛДАТ), ЕГО ЗАДАЧА — ОБЕСПЕЧИТЬ БЕЗОПАСНОСТЬ ПРОЦЕССА, А НЕ ДАВАТЬ ЕМУ МОРАЛЬНЫЕ ОЦЕНКИ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">Лояльность КОНКРЕТНЫМ ЛИЦАМ:</div>
+                            <div class="data-value">НИЗКАЯ (УРОВЕНЬ 3/10). ЛОЯЛЬНОСТЬ ПЕРСОНАЛИЗИРУЕТСЯ ТОЛЬКО В ОТНОШЕНИИ НЕПОСРЕДСТВЕННОГО РУКОВОДИТЕЛЯ И ТОЛЬКО НА ОСНОВЕ ДОКАЗАННОЙ КОМПЕТЕНЦИИ И УВАЖЕНИЯ К ПРОФЕССИОНАЛЬНОЙ АВТОНОМИИ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">РИСК ДЕЗЕРТИРСТВА:</div>
+                            <div class="data-value">МИНИМАЛЬНЫЙ (УРОВЕНЬ 1/10). ОТСУТСТВУЮТ ВНЕШНИЕ "ЯКОРЯ" (СЕМЬЯ, СИЛЬНЫЕ ВНЕШНИЕ СВЯЗИ). ЕГО ПРОФЕССИОНАЛЬНАЯ ИДЕНТИЧНОСТЬ ПОЛНОСТЬЮ СЛИТА С РОЛЬЮ В A.S.A. АЛЬТЕРНАТИВ, ПРЕДЛАГАЮЩИХ АНАЛОГИЧНЫЙ УРОВЕНЬ СТРУКТУРЫ, ВЫЗОВА И СТАТУСА, НЕ УСМАТРИВАЕТ.</div>
+                        </div>
+                        
+                        <!-- Restricted content for level 3-EX -->
+                        <div id="section8Restricted" style="display: none;">
+                            <div class="data-row">
+                                <div class="data-label">8.2. ВЫЯВЛЕННЫЕ УЯЗВИМОСТИ И ПОТЕНЦИАЛЬНЫЕ РИСКИ (ЗАШИФРОВАННЫЙ АНАЛИЗ, КЛЮЧ Δ-3):</div>
+                                <div class="data-value"></div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">УЯЗВИМОСТЬ 1: "СЛЕПОЕ ПЯТНО АНАЛИТИКА".</div>
+                                <div class="data-value">ЧРЕЗМЕРНАЯ УВЕРЕННОСТЬ В СОБСТВЕННЫХ ЛОГИЧЕСКИХ ПОСТРОЕНИЯХ. МОЖЕТ ПРОПУСТИТЬ УГРОЗУ, ОСНОВАННУЮ НА ХАОСЕ, ФАНАТИЗМЕ ИЛИ ЧИСТОЙ СЛУЧАЙНОСТИ (ПОВЫШЕННЫЙ РИСК ПРИ РАБОТЕ ПРОТИВ COR ИЛИ В СИТУАЦИЯХ С МУТАНТАМИ НЕПРЕДСКАЗУЕМОГО ПОВЕДЕНИЯ). КОНТРМЕРА: ОБЯЗАТЕЛЬНОЕ ПАРНОЕ РАБОТА С АГЕНТОМ, КОМПЕНСИРУЮЩИМ ДАННЫЙ ПРОБЕЛ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">УЯЗВИМОСТЬ 2: "ОПЕРАТИВНЫЙ ИЗОЛЯЦИОНИЗМ".</div>
+                                <div class="data-value">НЕДОВЕРИЕ К ВНЕШНИМ СТРУКТУРАМ SPUNK И ИХ ПРОТОКОЛАМ. МОЖЕТ ПРИВЕСТИ К КОНФЛИКТУ ЮРИСДИКЦИЙ ИЛИ УПУЩЕНИЮ ИНФОРМАЦИИ, ЦИРКУЛИРУЮЩЕЙ В НЕФОРМАЛЬНЫХ КАНАЛАХ SPUNK. КОНТРМЕРА: ВНЕДРЕНИЕ ОФИЦЕРА СВЯЗИ A.S.A. ИЗ D.I.S. В КЛЮЧЕВЫЕ ОТДЕЛЫ LOGISTICS SPUNK ДЛЯ СВЯЗКИ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">УЯЗВИМОСТЬ 3: "ДЕФИЦИТ АДАПТИВНОЙ ЖЕСТОКОСТИ".</div>
+                                <div class="data-value">В СИТУАЦИЯХ, ТРЕБУЮЩИХ НЕМЕДЛЕННОГО, ИНСТИНКТИВНО-ЖЕСТОКОГО РЕАГИРОВАНИЯ (НАПРИМЕР, ПРИ ВНЕЗАПНОЙ АТАКЕ МУТАНТА ВПЛОТНУЮ), МОЖЕТ ВЫБРАТЬ ОПТИМАЛЬНОЕ С ТОЧКИ ЗРЕНИЯ ТАКТИКИ, НЕ ДОСТАТОЧНО БЫСТРОЕ РЕШЕНИЕ.</div>
+                            </div>
+                            <div class="data-row">
+                                <div class="data-label">РИСК "ТУННЕЛЬНОГО ВИДЕНИЯ":</div>
+                                <div class="data-value">В РАМКАХ ДОЛГОСРОЧНОЙ ОПЕРАЦИИ МОЖЕТ УВЛЕЧЬСЯ ИНТЕЛЛЕКТУАЛЬНОЙ СОСТАВЛЯЮЩЕЙ РАССЛЕДОВАНИЯ И УПУСТИТЬ ОЧЕВИДНЫЕ ПРИЗНАКИ НЕПОСРЕДСТВЕННОЙ УГРОЗЫ СЕБЕ.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Section 9: Дополнительные сведения и примечания для командования -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-clipboard-list"></i> РАЗДЕЛ 9: ДОПОЛНИТЕЛЬНЫЕ СВЕДЕНИЯ И ПРИМЕЧАНИЯ ДЛЯ КОМАНДОВАНИЯ</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">9.1. ОТНОШЕНИЕ К МУТАНТАМ И ПАТОГЕНАМ:</div>
+                            <div class="data-value">ВОСПРИНИМАЕТ ИХ КАК "ОПЕРАТИВНЫЕ ЕДИНИЦЫ С РАЗНОЙ СТЕПЕНЬЮ ОПАСНОСТИ И ПРЕДСКАЗУЕМОСТИ". НЕ ИСПЫТЫВАЕТ НИ ОТВРАЩЕНИЯ, НИ НЕЗДОРОВОГО ИНТЕРЕСА. ДЛЯ НЕГО ЭТО ЧАСТЬ ОПЕРАТИВНОЙ СРЕДЫ, КАК ПОГОДА ИЛИ РЕЛЬЕФ. ЭТО ДЕЛАЕТ ЕГО ЭФФЕКТИВНЫМ ПРИ РАБОТЕ В ЗОНАХ КОНТЕЙНМЕНТА.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">9.2. ФИНАНСОВЫЙ ПРОФИЛЬ:</div>
+                            <div class="data-value">ВСЕ СРЕДСТВА ХРАНЯТСЯ НА ВНУТРЕННИХ СЧЕТАХ AURUM. РАСХОДЫ МИНИМАЛЬНЫЕ, СООТВЕТСТВУЮТ ЛЕГЕНДЕ (АРЕНДА ЖИЛЬЯ СРЕДНЕГО КЛАССА, ПИТАНИЕ, ТРАНСПОРТ). НАКОПЛЕНИЯ ЗАПРЕЩЕНЫ ВНЕ СИСТЕМ AURUM. ПОДОЗРЕНИЙ В СКРЫТЫХ АКТИВАХ НЕТ.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Section 10: Архивизация и протокол обновления -->
+                <div class="dossier-section">
+                    <div class="section-header" onclick="toggleSection(this)">
+                        <h3><i class="fas fa-archive"></i> РАЗДЕЛ 10: АРХИВАЦИЯ И ПРОТОКОЛ ОБНОВЛЕНИЯ</h3>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="section-content">
+                        <div class="data-row">
+                            <div class="data-label">10.1. ГРАФИК ОБЯЗАТЕЛЬНОГО ПЕРЕСМОТРА ПРОФИЛЯ:</div>
+                            <div class="data-value">КАЖДЫЕ 6 МЕСЯЦЕВ ИЛИ ПОСЛЕ ЗАВЕРШЕНИЯ КРУПНОЙ ОПЕРАЦИИ.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">10.2. ПОСЛЕДНЯЯ РЕДАКЦИЯ:</div>
+                            <div class="data-value" id="lastEditDate">17.01.2059</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">10.3. АВТОР ПОСЛЕДНЕЙ РЕДАКЦИИ:</div>
+                            <div class="data-value">СИСТЕМНЫЙ АНАЛИТИК.</div>
+                        </div>
+                        <div class="data-row">
+                            <div class="data-label">10.4. РАСПРЕДЕЛЕНИЕ КОПИЙ:</div>
+                            <div class="data-value">
+                                <ul style="margin-left: 1.5rem;">
+                                    <li>ЭЛЕКТРОННАЯ КОПИЯ №1: ЦЕНТРАЛЬНЫЙ СЕРВЕР A.S.A., РАЗДЕЛ "АКТИВНЫЙ ПЕРСОНАЛ".</li>
+                                    <li>ЭЛЕКТРОННАЯ КОПИЯ №2: ЛИЧНОЕ ДЕЛО В БАЗЕ ДАННЫХ "AURUM".</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== НОВЫЙ РАЗДЕЛ 11: СИСТЕМА ОБНОВЛЕНИЙ В РЕАЛЬНОМ ВРЕМЕНИ ===== -->
+                <div id="restrictedSections11_13" style="display: none;">
+                    <div class="dossier-section">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <h3><i class="fas fa-satellite-dish"></i> РАЗДЕЛ 11: СИСТЕМА ОБНОВЛЕНИЙ В РЕАЛЬНОМ ВРЕМЕНИ</h3>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div class="live-updates-panel">
+                                <div class="updates-header">
+                                    <h3><i class="fas fa-broadcast-tower"></i> ПОСЛЕДНИЕ ОБНОВЛЕНИЯ ПО АГЕНТУ "КВАРЦ"</h3>
+                                    <div class="updates-indicator">
+                                        <div class="live-dot"></div>
+                                        <span>LIVE FEED ACTIVE</span>
+                                    </div>
+                                </div>
+                                <div class="updates-list" id="updatesList">
+                                    <!-- Обновления будут добавляться динамически -->
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">11.1. СТАТУС АГЕНТА:</div>
+                                <div class="data-value">
+                                    <div class="status-indicator" style="display: inline-flex; margin-top: 0;">
+                                        <div class="status-dot" style="background-color: var(--warning-color);"></div>
+                                        <span>ПАССИВНЫЙ РЕЖИМ</span>
+                                    </div>
+                                    <p style="margin-top: 0.5rem; font-size: 0.9rem;">Агент находится на базе "Передышка" в состоянии оперативной готовности. Последняя активность зафиксирована 2 дня назад.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">11.2. ПОВЕДЕНЧЕСКИЙ АНАЛИЗ:</div>
+                                <div class="data-value">
+                                    <p>За последние 30 дней зафиксированы следующие поведенческие паттерны:</p>
+                                    <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                                        <li>ЦИКЛ СНА: 5.8 ± 0.3 часа в сутки (стабильный)</li>
+                                        <li>ФИЗИЧЕСКАЯ АКТИВНОСТЬ: 1.5 часа ежедневных тренировок</li>
+                                        <li>КОММУНИКАЦИЯ: минимальная (3 внешних контакта за месяц)</li>
+                                        <li>ЦИФРОВАЯ АКТИВНОСТЬ: шифрованные сессии связи каждые 72 часа</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">11.3. ОКРУЖАЮЩАЯ ОБСТАНОВКА:</div>
+                                <div class="data-value">
+                                    <p><strong>БАЗА "ПЕРЕДЫШКА" - СТАТУС:</strong> Безопасность периметра 98%, запасы ресурсов на 45 дней, системы связи функционируют нормально.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">11.4. ИСТОЧНИКИ ДАННЫХ:</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>МЕДИЦИНСКИЕ ДАТЧИКИ AURUM-BIO v.3.7 (ИМПЛАНТИРОВАНЫ)</li>
+                                        <li>СПУТНИКОВАЯ СВЯЗЬ ГЛОНАСС/GPS (ОБНОВЛЕНИЕ КАЖДЫЕ 30 МИНУТ)</li>
+                                        <li>СИСТЕМА ЛОГИРОВАНИЯ SPUNK-DSHH (ЗАДЕРЖКА: 2-4 ЧАСА)</li>
+                                        <li>ДАЙДЖЕСТ ОПЕРАТИВНОЙ АКТИВНОСТИ A.S.A. (ЕЖЕДНЕВНО)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">11.5. ПОСЛЕДНЯЯ ПРОВЕРКА ЦЕЛОСТНОСТИ ДАННЫХ:</div>
+                                <div class="data-value" id="lastIntegrityCheck">ЗАГРУЗКА...</div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">11.6. СТАТУС ПОДКЛЮЧЕНИЯ:</div>
+                                <div class="data-value">
+                                    <div style="display: flex; align-items: center; gap: 1rem;">
+                                        <div id="connectionStatus" style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <div class="status-dot" style="background-color: var(--success-color);"></div>
+                                            <span>ВСЕ КАНАЛЫ АКТИВНЫ</span>
+                                        </div>
+                                        <button class="btn btn-secondary" onclick="manualSync()" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">
+                                            <i class="fas fa-sync"></i> СИНХРОНИЗИРОВАТЬ
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== НОВЫЙ РАЗДЕЛ 12: ТАКТИЧЕСКИЕ СХЕМЫ И ОПЕРАТИВНЫЕ ПЛАНЫ ===== -->
+                    <div class="dossier-section">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <h3><i class="fas fa-map-marked-alt"></i> РАЗДЕЛ 12: ТАКТИЧЕСКИЕ СХЕМЫ И ОПЕРАТИВНЫЕ ПЛАНЫ</h3>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div id="tacticalSchemesContent">
+                                <div class="data-row">
+                                    <div class="data-label">12.1. АКТИВНЫЕ И АРХИВИРОВАННЫЕ СХЕМЫ:</div>
+                                    <div class="data-value"></div>
+                                </div>
+                                
+                                <div class="tactical-schemes" id="tacticalSchemes">
+                                    <!-- Карточки схем будут добавляться динамически -->
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">12.2. ТЕКУЩИЕ ОПЕРАТИВНЫЕ ПРИОРИТЕТЫ:</div>
+                                <div class="data-value">
+                                    <ol style="margin-left: 1.5rem;">
+                                        <li><strong>ПРИОРИТЕТ АЛЬФА:</strong> Поддержание легенды в SPUNK-DSHH (осталось 87 дней до плановой ротации)</li>
+                                        <li><strong>ПРИОРИТЕТ БЕТА:</strong> Мониторинг активности URU в Западной Сибири</li>
+                                        <li><strong>ПРИОРИТЕТ ГАММА:</strong> Подготовка к возможной эвакуации базы передышки</li> <!-- ИЗМЕНЕНО: "базы "Передышка"" -> "базы передышки" -->
+                                        <li><strong>ПРИОРИТЕТ ДЕЛЬТА:</strong> Сбор информации о передвижениях агентов SHF</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">12.3. ПРОТОКОЛЫ ЭКСТРЕННОЙ СИТУАЦИИ:</div>
+                                <div class="data-value">
+                                    <div style="background-color: rgba(42, 42, 58, 0.3); padding: 1rem; border-radius: 2px; margin-top: 0.5rem;">
+                                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem;">
+                                            <div>
+                                                <strong><span class="redacted">███████ █████</span></strong><br>
+                                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Активация при компрометации легенды. Полное отключение от внешних сетей на 72 часа.</span>
+                                            </div>
+                                            <div>
+                                                <strong><span class="redacted">███████████ ███████</span></strong><br>
+                                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Эвакуация на запасную базу при непосредственной угрозе захвата.</span>
+                                            </div>
+                                            <div>
+                                                <strong><span class="redacted">█████ ███████</span></strong><br>
+                                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Уничтожение всех цифровых следов и переход на глубокое подполье.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">12.4. ЛЕГЕНДА ОБОЗНАЧЕНИЙ:</div>
+                                <div class="data-value">
+                                    <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem;">
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <div class="annotation-marker marker-entry"></div>
+                                            <span style="font-size: 0.85rem;">ТОЧКА ВХОДА/ПРОНИКНОВЕНИЯ</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <div class="annotation-marker marker-exit"></div>
+                                            <span style="font-size: 0.85rem;">ТОЧКА ВЫХОДА/ЭВАКУАЦИИ</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <div class="annotation-marker marker-objective"></div>
+                                            <span style="font-size: 0.85rem;">ЦЕЛЬ/ЗАДАНИЕ</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <div class="annotation-marker marker-danger"></div>
+                                            <span style="font-size: 0.85rem;">ОПАСНАЯ ЗОНА/УГРОЗА</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <div class="annotation-marker marker-equipment"></div>
+                                            <span style="font-size: 0.85rem;">СКЛАД СНАРЯЖЕНИЯ</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== НОВЫЙ РАЗДЕЛ 13: МЕДИЦИНСКАЯ ИСТОРИЯ И БИОМЕТРИЧЕСКИЙ МОНИТОРИНГ ===== -->
+                    <div class="dossier-section">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <h3><i class="fas fa-heartbeat"></i> РАЗДЕЛ 13: МЕДИЦИНСКАЯ ИСТОРИЯ И БИОМЕТРИЧЕСКИЙ МОНИТОРИНГ</h3>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div class="medical-charts">
+                                <div class="chart-container">
+                                    <div class="chart-header">
+                                        <div class="chart-title">ФИЗИОЛОГИЧЕСКИЕ ПОКАЗАТЕЛИ (ПОСЛЕДНИЕ 30 ДНЕЙ)</div>
+                                        <div class="chart-legend">
+                                            <div class="legend-item">
+                                                <div class="legend-color" style="background-color: #6a0dad;"></div>
+                                                <span>ПУЛЬС (УДАРОВ/МИН)</span>
+                                            </div>
+                                            <div class="legend-item">
+                                                <div class="legend-color" style="background-color: #2e8b57;"></div>
+                                                <span>САТУРАЦИЯ (%)</span>
+                                            </div>
+                                            <div class="legend-item">
+                                                <div class="legend-color" style="background-color: #daa520;"></div>
+                                                <span>ТЕМПЕРАТУРА (°C)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <canvas id="vitalsChart" height="100"></canvas>
+                                </div>
+                                
+                                <div class="chart-container">
+                                    <div class="chart-header">
+                                        <div class="chart-title">ИММУННЫЙ ОТВЕТ НА ВАКЦИНАЦИЮ</div>
+                                        <div class="chart-legend">
+                                            <div class="legend-item">
+                                                <div class="legend-color" style="background-color: #1e90ff;"></div>
+                                                <span>АНТИТЕЛА К "ЛЕММА"</span>
+                                            </div>
+                                            <div class="legend-item">
+                                                <div class="legend-color" style="background-color: #ff6347;"></div>
+                                                <span>АНТИТЕЛА К "ОМЕГА"</span>
+                                            </div>
+                                            <div class="legend-item">
+                                                <div class="legend-color" style="background-color: #32cd32;"></div>
+                                                <span>ОБЩИЙ ИММУННЫЙ СТАТУС</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <canvas id="immuneChart" height="100"></canvas>
+                                </div>
+                                
+                                <div class="medical-timeline">
+                                    <h4 style="color: var(--accent-purple); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;">ХРОНОЛОГИЯ МЕДИЦИНСКИХ СОБЫТИЙ</h4>
+                                    
+                                    <div class="timeline-item">
+                                        <div class="timeline-date">15.01.2059</div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-type type-checkup">ПЛАНОВЫЙ ОСМОТР</span>
+                                            <p>Показатели в норме. Незначительное повышение кортизола (связано с оперативным напряжением). Рекомендовано: увеличение времени сна на 30 минут.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="timeline-item">
+                                        <div class="timeline-date">10.12.2058</div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-type type-vaccine">РЕВАКЦИНАЦИЯ</span>
+                                            <p>Введение бустерной дозы вакцины против штамма "Омега". Побочные эффекты: незначительная головная боль в течение 6 часов.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="timeline-item">
+                                        <div class="timeline-date">22.11.2058</div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-type type-injury">ТРАВМА</span>
+                                            <p>Осколочное ранение левого плеча (поверхностное). Обработано в полевых условиях. Заживление без осложнений. Шрам: 4 см, горизонтальный.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="timeline-item">
+                                        <div class="timeline-date">05.09.2058</div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-type type-checkup">УГЛУБЛЕННЫЙ АНАЛИЗ</span>
+                                            <p>Полное генетическое тестирование. Обнаружен редкий аллель GRM7, связанный с повышенной устойчивостью к нейротоксинам.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">13.1. АКТИВНЫЕ МЕДИЦИНСКИЕ ПРОТОКОЛЫ:</div>
+                                <div class="data-value">
+                                    <ul style="margin-left: 1.5rem;">
+                                        <li>ПРОТОКОЛ "<span class="redacted">█████</span>" — еженедельный мониторинг психофизиологического состояния</li>
+                                        <li>ПРОТОКОЛ "<span class="redacted">██████-██</span>" — ежемесячная проверка титра антител</li>
+                                        <li>ПРОТОКОЛ "<span class="redacted">██████</span>" — ускоренное восстановление после травм (активирован)</li>
+                                        <li>ПРОТОКОЛ "<span class="redacted">███████ █████</span>" — подавление эмоциональных всплесков в стрессовых ситуациях</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="data-row">
+                                <div class="data-label">13.2. ИМПЛАНТИРОВАННЫЕ УСТРОЙСТВА:</div>
+                                <div class="data-value">
+                                    <div style="background-color: rgba(42, 42, 58, 0.3); padding: 1rem; border-radius: 2px; margin-top: 0.5rem;">
+                                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem;">
+                                            <div>
+                                                <strong>AURUM-BIO SENSOR v.3.7</strong><br>
+                                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Левый трицепс. Мониторинг: пульс, сатурация, температура.</span>
+                                            </div>
+                                            <div>
+                                                <strong>LOCATION TRACKER Γ-9</strong><br>
+                                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Верхняя часть левой лопатки. GPS/ГЛОНАСС.</span>
+                                            </div>
+                                            <div>
+                                                <strong>MEDICAL ALERT Ω-4</strong><br>
+                                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Грудная клетка. Автоматический сигнал при критических показателях.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="data-row">
+                                <div class="data-label">13.3. ПСИХОФИЗИОЛОГИЧЕСКИЕ ОСОБЕННОСТИ:</div>
+                                <div class="data-value">
+                                    <p>Зафиксированы следующие уникальные характеристики агента "Кварц":</p>
+                                    <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                                        <li><strong>УСКОРЕННАЯ РЕГЕНЕРАЦИЯ:</strong> Скорость заживления ран на 23% выше среднего показателя</li>
+                                        <li><strong>ПОВЫШЕННАЯ ТОЛЕРАНТНОСТЬ К БОЛИ:</strong> Порог болевой чувствительности на 40% выше нормы</li>
+                                        <li><strong>АНОМАЛЬНЫЙ МЕТАБОЛИЗМ:</strong> Эффективность усвоения питательных веществ 94% (норма 70-75%)</li>
+                                        <li><strong>СТАБИЛЬНЫЙ ЦИРКАДИАННЫЙ РИТМ:</strong> Отклонение менее 5 минут даже без внешних временных маркеров</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encrypted Sections 11, 12, 13 для уровня 3 -->
+                <div id="encryptedSections11_13" style="display: none;">
+                    <!-- Section 11 Encrypted -->
+                    <div class="dossier-section encrypted-section" onclick="showEncryptedWarning(11)">
+                        <div class="section-header">
+                            <h3><i class="fas fa-ban encrypted-icon"></i> РАЗДЕЛ 11: <span class="encrypted-title">███████ █████████ █ ████████ ███████ ██████</span></h3>
+                            <i class="fas fa-lock encrypted-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Section 12 Encrypted -->
+                    <div class="dossier-section encrypted-section" onclick="showEncryptedWarning(12)">
+                        <div class="section-header">
+                            <h3><i class="fas fa-ban encrypted-icon"></i> РАЗДЕЛ 12: <span class="encrypted-title">███████████ ███████ █ ███████████ █████</span></h3>
+                            <i class="fas fa-lock encrypted-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Section 13 Encrypted -->
+                    <div class="dossier-section encrypted-section" onclick="showEncryptedWarning(13)">
+                        <div class="section-header">
+                            <h3><i class="fas fa-ban encrypted-icon"></i> РАЗДЕЛ 13: <span class="encrypted-title">███████████ ███████ █ ████████████ ████████</span></h3>
+                            <i class="fas fa-lock encrypted-icon"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Access Warning for Level 3 -->
+                <div id="accessWarning" class="access-warning" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>ДОСТУП ОГРАНИЧЕН</strong>
+                        <p>Ваш уровень доступа (3) не позволяет просматривать полное содержание некоторых разделов. Для получения полного доступа обратитесь к системному администратору.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-main">
+                <div>AURUM CORPORATION Archive Management System</div>
+                <div class="footer-links">
+                    <span>Version: 2.8.1</span>
+                    <span>Build: <span id="buildDate">17.01.2059</span></span>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-corporate">A.S.A. PROTEGIT. AURUM REGNAT.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Access Denied Modal -->
+    <div class="modal" id="accessDeniedModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-ban"></i> ДОСТУП ОТКАЗАН</h3>
+            </div>
+            <div class="modal-body">
+                <p>Уровень доступа <strong id="deniedLevel"></strong> не разрешен для доступа к данной системе.</p>
+                <p style="margin-top: 1rem;">Все попытки несанкционированного доступа регистрируются и передаются в отдел внутренней безопасности AURUM CORPORATION.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encrypted Section Warning Modal -->
+    <div class="modal" id="encryptedWarningModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-lock"></i> ДОСТУП К РАЗДЕЛУ ОГРАНИЧЕН</h3>
+            </div>
+            <div class="modal-body">
+                <p>Раздел <strong id="encryptedSectionNumber"></strong> зашифрован и требует более высокого уровня доступа.</p>
+                <p style="margin-top: 1rem;">Для доступа к данному разделу требуется уровень допуска <strong>3-EX</strong>.</p>
+                <p>Все попытки доступа к зашифрованным разделам регистрируются.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEncryptedModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для тактических схем -->
+    <div class="scheme-modal" id="schemeModal">
+        <div class="scheme-modal-content">
+            <div class="scheme-modal-header">
+                <h3><i class="fas fa-map"></i> <span id="schemeModalTitle">ТАКТИЧЕСКАЯ СХЕМА</span></h3>
+                <button class="btn btn-secondary" onclick="closeSchemeModal()" style="padding: 0.3rem 0.8rem;">
+                    <i class="fas fa-times"></i> ЗАКРЫТЬ
+                </button>
+            </div>
+            <div class="scheme-modal-body">
+                <div class="scheme-details">
+                    <div>
+                        <img id="schemeFullImage" src="" alt="Полная схема" class="scheme-full-image">
+                    </div>
+                    <div class="scheme-annotations">
+                        <h4 style="color: var(--accent-purple); margin-bottom: 1rem;">ОБОЗНАЧЕНИЯ И КОММЕНТАРИИ</h4>
+                        <div id="schemeAnnotations">
+                            <!-- Аннотации будут добавляться динамически -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ =====
+        let currentAccessLevel = "";
+        let liveUpdatesInterval;
+        let lastUpdateTime = new Date();
+        
+        // Данные для тактических схем (ИЗМЕНЕНО согласно пожеланиям)
+        const tacticalSchemesData = [
+            {
+                id: 1,
+                title: "<span class='redacted'>████████ ████████</span>", // Зашифровано название операции
+                description: "", // Описание убрано
+                date: "15.11.2058",
+                image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%230a0a0f'/><rect x='50' y='50' width='300' height='200' fill='%231a1a2e' stroke='%232a2a3a' stroke-width='2'/><circle cx='100' cy='100' r='15' fill='%232e8b57'/><circle cx='300' cy='180' r='15' fill='%238b0000'/><circle cx='200' cy='150' r='20' fill='%23daa520'/><rect x='150' y='80' width='100' height='40' fill='%23ff4757' opacity='0.7'/><rect x='250' y='120' width='60' height='60' fill='%236a0dad' opacity='0.7'/><text x='200' y='40' fill='%23f0f0f0' font-family='Consolas' font-size='14' text-anchor='middle'>ЛАБОРАТОРИЯ URU - СЕКТОР Б</text></svg>",
+                accessLevel: "3-EX",
+                annotations: [
+                    {type: "entry", text: "ТОЧКА ВХОДА: ВЕНТИЛЯЦИОННАЯ ШАХТА СЕВЕР"},
+                    {type: "exit", text: "ТОЧКА ВЫХОДА: АВАРИЙНЫЙ ВЫХОД ВОСТОК"},
+                    {type: "objective", text: "ЦЕЛЬ: СЕРВЕРНАЯ КОМНАТА (ДАННЫЕ О ПАТОГЕНАХ)"},
+                    {type: "danger", text: "ОПАСНАЯ ЗОНА: ХИМИЧЕСКОЕ ХРАНИЛИЩЕ"},
+                    {type: "equipment", text: "СКЛАД: СРЕДСТВА ХИМЗАЩИТЫ И ОРУЖИЕ"}
+                ]
+            },
+            {
+                id: 2,
+                title: "БАЗА ПЕРЕДЫШКИ", // ИЗМЕНЕНО: "БАЗА 'ПЕРЕДЫШКА'" -> "БАЗА ПЕРЕДЫШКИ"
+                description: "", // Описание убрано
+                date: "20.10.2058",
+                image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%230a0a0f'/><rect x='100' y='80' width='200' height='140' fill='%231a1a2e' stroke='%232a2a3a' stroke-width='2'/><circle cx='150' cy='150' r='12' fill='%232e8b57'/><circle cx='250' cy='150' r='12' fill='%238b0000'/><circle cx='200' cy='100' r='15' fill='%23daa520'/><rect x='120' y='180' width='60' height='40' fill='%236a0dad' opacity='0.7'/><rect x='220' y='180' width='60' height='40' fill='%23ff4757' opacity='0.7'/><text x='200' y='50' fill='%23f0f0f0' font-family='Consolas' font-size='14' text-anchor='middle'>БАЗА ПЕРЕДЫШКИ - УРОВЕНЬ 1</text></svg>",
+                accessLevel: "3-EX",
+                annotations: [
+                    {type: "entry", text: "ГЛАВНЫЙ ВХОД (СКРЫТЫЙ)"},
+                    {type: "exit", text: "ЗАПАСНЫЙ ТОННЕЛЬ"},
+                    {type: "objective", text: "КОМНАТА СВЯЗИ И МОНИТОРИНГА"},
+                    {type: "equipment", text: "СКЛАД: ПРОДОВОЛЬСТВИЕ, ОРУЖИЕ, АПТЕЧКА"},
+                    {type: "danger", text: "МИНИРОВАННЫЙ ПЕРИМЕТР (ВНЕШНИЙ КРУГ)"}
+                ]
+            },
+            {
+                id: 3,
+                title: "<span class='redacted'>████████ ████████</span>", // Зашифровано название операции
+                description: "", // Описание убрано
+                date: "05.09.2058",
+                image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%230a0a0f'/><rect x='50' y='100' width='300' height='100' fill='%231a1a2e' stroke='%232a2a3a' stroke-width='2'/><circle cx='100' cy='150' r='15' fill='%232e8b57'/><circle cx='300' cy='150' r='15' fill='%238b0000'/><circle cx='200' cy='120' r='20' fill='%23daa520'/><rect x='150' y='180' width='100' height='50' fill='%23ff4757' opacity='0.7'/><rect x='250' y='70' width='80' height='40' fill='%236a0dad' opacity='0.7'/><text x='200' y='50' fill='%23f0f0f0' font-family='Consolas' font-size='14' text-anchor='middle'>Ж/Д СТАНЦИЯ - СЕКТОР ГРУЗОВОЙ</text></svg>",
+                accessLevel: "3-EX",
+                annotations: [
+                    {type: "entry", text: "ПРОНИКНОВЕНИЕ ЧЕРЕЗ ТОВАРНУЮ СТАНЦИЮ"},
+                    {type: "exit", text: "ЭВАКУАЦИЯ НА ГРУЗОВОМ СОСТАВЕ"},
+                    {type: "objective", text: "КОНТЕЙНЕР С ОБРАЗЦАМИ 'ОМЕГА'"},
+                    {type: "danger", text: "ПОЗИЦИИ СНАЙПЕРОВ SHF"},
+                    {type: "equipment", text: "СКЛАД: ТРАНСПОРТ, ТОПЛИВО, СРЕДСТВА СВЯЗИ"}
+                ]
+            }
+        ];
+
+        // Данные для обновлений в реальном времени - ТОЛЬКО ПО СОСТОЯНИЮ АГЕНТА
+        const updateTemplates = [
+            {type: "medical", text: "МЕДИЦИНСКИЕ ДАТЧИКИ: Показатели в норме. Пульс: 68 уд/мин, Сатурация: 98%"},
+            {type: "medical", text: "СОН И ОТДЫХ: Прошедшая ночь: 5.9 часов сна. Фаза глубокого сна: 42% (в норме)"},
+            {type: "medical", text: "БИОМЕТРИЯ: Уровень кортизола: 18.3 мкг/дл (нормальный диапазон)"},
+            {type: "operational", text: "ОПЕРАТИВНЫЙ СТАТУС: Агент 'Кварц' находится на базе 'Передышка'. Активность: низкая."},
+            {type: "operational", text: "ПОВЕДЕНИЕ: Физическая активность за последние 24 часа: 87 минут тренировок"},
+            {type: "system", text: "СИСТЕМНОЕ УВЕДОМЛЕНИЕ: Синхронизация с сервером A.S.A. завершена успешно."},
+            {type: "system", text: "СИСТЕМНОЕ УВЕДОМЛЕНИЕ: Все имплантированные устройства функционируют в штатном режиме"}
+        ];
+
+        // ===== СУЩЕСТВУЮЩИЕ ФУНКЦИИ =====
+        function getCurrentDate() {
+            const now = new Date();
+            const day = now.getDate().toString().padStart(2, '0');
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            return `${day}.${month}.2059`;
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Установка текущей даты
+            const currentDate = getCurrentDate();
+            document.getElementById('currentDate').textContent = `Date: ${currentDate}`;
+            document.getElementById('dossierDate').textContent = currentDate;
+            document.getElementById('lastEditDate').textContent = currentDate;
+            document.getElementById('buildDate').textContent = currentDate;
+            
+            // Инициализация карточек уровней доступа
+            const levelCards = document.querySelectorAll('.level-card');
+            const accessInput = document.getElementById('accessLevel');
+            
+            levelCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    levelCards.forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    
+                    const level = this.getAttribute('data-level');
+                    accessInput.value = level;
+                    
+                    if (level === '3' || level === '3-EX') {
+                        document.getElementById('passwordSection').style.display = 'block';
+                        document.getElementById('passwordLabel').textContent = 
+                            level === '3' ? 'ПАРОЛЬ ДОСТУПА (УРОВЕНЬ 3)' : 'ПАРОЛЬ ДОСТУПА (УРОВЕНЬ 3-EX)';
+                    } else {
+                        document.getElementById('passwordSection').style.display = 'none';
+                    }
+                });
+            });
+            
+            accessInput.addEventListener('input', function() {
+                const value = this.value.trim();
+                levelCards.forEach(card => {
+                    card.classList.remove('selected');
+                    if (card.getAttribute('data-level') === value) {
+                        card.classList.add('selected');
+                        if (value === '3' || value === '3-EX') {
+                            document.getElementById('passwordSection').style.display = 'block';
+                            document.getElementById('passwordLabel').textContent = 
+                                value === '3' ? 'ПАРОЛЬ ДОСТУПА (УРОВЕНЬ 3)' : 'ПАРОЛЬ ДОСТУПА (УРОВЕНЬ 3-EX)';
+                        } else {
+                            document.getElementById('passwordSection').style.display = 'none';
+                        }
+                    }
+                });
+            });
+            
+            accessInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkAccess();
+                }
+            });
+            
+            document.getElementById('password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkAccess();
+                }
+            });
+            
+            accessInput.focus();
+        });
+        
+        function checkAccess() {
+            const accessInput = document.getElementById('accessLevel').value.trim();
+            const messageContainer = document.getElementById('messageContainer');
+            
+            messageContainer.innerHTML = '';
+            
+            if (!accessInput) {
+                showMessage('ПОЖАЛУЙСТА, ВВЕДИТЕ УРОВЕНЬ ДОСТУПА', 'error');
+                return;
+            }
+            
+            if (accessInput === '1' || accessInput === '2') {
+                showAccessDeniedModal(accessInput);
+                return;
+            }
+            
+            if (accessInput !== '3' && accessInput !== '3-EX') {
+                showMessage('НЕВЕРНЫЙ УРОВЕНЬ ДОСТУПА. ИСПОЛЬЗУЙТЕ 3 ИЛИ 3-EX', 'error');
+                return;
+            }
+            
+            if (accessInput === '3' || accessInput === '3-EX') {
+                const password = document.getElementById('password').value.trim();
+                
+                if (!password) {
+                    showMessage('ДЛЯ ЭТОГО УРОВНЯ ДОСТУПА ТРЕБУЕТСЯ ПАРОЛЬ', 'warning');
+                    return;
+                }
+                
+                if (accessInput === '3' && password === 'THEAURUMCORPORATION_2059') {
+                    currentAccessLevel = '3';
+                    showMessage('ДОСТУП РАЗРЕШЕН. УРОВЕНЬ 3. ОГРАНИЧЕННЫЙ ПРОСМОТР.', 'success');
+                    startDossierLoading('3');
+                }
+                else if (accessInput === '3-EX' && password === 'THISISANASAEMPLOYEEORCMD_2059') {
+                    currentAccessLevel = '3-EX';
+                    showMessage('ДОСТУП РАЗРЕШЕН. УРОВЕНЬ 3-EX. ПОЛНЫЙ ПРОСМОТР.', 'success');
+                    startDossierLoading('3-EX');
+                }
+                else {
+                    showMessage('НЕВЕРНЫЙ ПАРОЛЬ. ПОПЫТКА ДОСТУПА ЗАРЕГИСТРИРОВАНА.', 'error');
+                    document.getElementById('password').style.animation = 'shake 0.5s';
+                    setTimeout(() => {
+                        document.getElementById('password').style.animation = '';
+                    }, 500);
+                }
+            }
+        }
+        
+        function startDossierLoading(level) {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            
+            setTimeout(() => {
+                document.getElementById('loadingOverlay').style.display = 'none';
+                document.getElementById('accessPanel').style.display = 'none';
+                document.getElementById('dossierContainer').style.display = 'block';
+                document.getElementById('dossierLoading').style.display = 'flex';
+                
+                setTimeout(() => {
+                    document.getElementById('dossierLoading').style.display = 'none';
+                    document.getElementById('dossierContent').style.display = 'block';
+                    
+                    if (level === '3') {
+                        document.getElementById('section2Restricted').style.display = 'none';
+                        document.getElementById('restrictedSections').style.display = 'none';
+                        document.getElementById('restrictedSections11_13').style.display = 'none';
+                        document.getElementById('section8Restricted').style.display = 'none';
+                        document.getElementById('encryptedSections').style.display = 'block';
+                        document.getElementById('encryptedSections11_13').style.display = 'block';
+                        document.getElementById('accessWarning').style.display = 'flex';
+                        
+                        document.querySelectorAll('[id^="desField"]').forEach(field => {
+                            field.textContent = '████';
+                        });
+                    } else if (level === '3-EX') {
+                        document.getElementById('encryptedSections').style.display = 'none';
+                        document.getElementById('encryptedSections11_13').style.display = 'none';
+                        document.getElementById('accessWarning').style.display = 'none';
+                        document.getElementById('section2Restricted').style.display = 'block';
+                        document.getElementById('restrictedSections').style.display = 'block';
+                        document.getElementById('restrictedSections11_13').style.display = 'block';
+                        document.getElementById('section8Restricted').style.display = 'block';
+                        
+                        document.querySelectorAll('[id^="desField"]').forEach(field => {
+                            field.textContent = 'D.E.S';
+                        });
+                    }
+                    
+                    resetAllSections();
+                    
+                    // Инициализация новых систем
+                    setTimeout(initializeNewSystems, 100);
+                }, 1500);
+            }, 2000);
+        }
+        
+        function resetAllSections() {
+            document.querySelectorAll('.section-content').forEach(content => {
+                content.classList.remove('expanded');
+                const icon = content.previousElementSibling.querySelector('.fa-chevron-down, .fa-chevron-up');
+                if (icon) {
+                    icon.className = 'fas fa-chevron-down';
+                }
+            });
+        }
+        
+        function toggleSection(header) {
+            if (header.parentElement.classList.contains('encrypted-section')) {
+                return;
+            }
+            
+            const sectionContent = header.nextElementSibling;
+            const icon = header.querySelector('.fa-chevron-down, .fa-chevron-up');
+            
+            if (sectionContent.classList.contains('expanded')) {
+                sectionContent.classList.remove('expanded');
+                icon.className = 'fas fa-chevron-down';
+            } else {
+                document.querySelectorAll('.section-content').forEach(content => {
+                    content.classList.remove('expanded');
+                    const prevIcon = content.previousElementSibling.querySelector('.fa-chevron-down, .fa-chevron-up');
+                    if (prevIcon) {
+                        prevIcon.className = 'fas fa-chevron-down';
+                    }
+                });
+                
+                sectionContent.classList.add('expanded');
+                icon.className = 'fas fa-chevron-up';
+            }
+        }
+        
+        function showEncryptedWarning(sectionNumber) {
+            document.getElementById('encryptedSectionNumber').textContent = sectionNumber;
+            document.getElementById('encryptedWarningModal').style.display = 'flex';
+        }
+        
+        function showAccessDeniedModal(level) {
+            document.getElementById('deniedLevel').textContent = level;
+            document.getElementById('accessDeniedModal').style.display = 'flex';
+        }
+        
+        function closeEncryptedModal() {
+            document.getElementById('encryptedWarningModal').style.display = 'none';
+        }
+        
+        function returnToAccess() {
+            if (liveUpdatesInterval) {
+                clearInterval(liveUpdatesInterval);
+                liveUpdatesInterval = null;
+            }
+            
+            document.getElementById('dossierContainer').style.display = 'none';
+            document.getElementById('dossierContent').style.display = 'none';
+            document.getElementById('dossierLoading').style.display = 'none';
+            
+            document.getElementById('section2Restricted').style.display = 'none';
+            document.getElementById('restrictedSections').style.display = 'none';
+            document.getElementById('restrictedSections11_13').style.display = 'none';
+            document.getElementById('section8Restricted').style.display = 'none';
+            document.getElementById('encryptedSections').style.display = 'none';
+            document.getElementById('encryptedSections11_13').style.display = 'none';
+            document.getElementById('accessWarning').style.display = 'none';
+            
+            resetAllSections();
+            
+            document.getElementById('accessPanel').style.display = 'block';
+            resetForm();
+        }
+        
+        function resetForm() {
+            document.getElementById('accessLevel').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('passwordSection').style.display = 'none';
+            document.getElementById('messageContainer').innerHTML = '';
+            
+            document.querySelectorAll('.level-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            document.getElementById('accessLevel').focus();
+        }
+        
+        function showMessage(text, type) {
+            const messageContainer = document.getElementById('messageContainer');
+            const icon = type === 'error' ? 'exclamation-circle' : 
+                        type === 'warning' ? 'exclamation-triangle' : 
+                        type === 'success' ? 'check-circle' : 'info-circle';
+            
+            messageContainer.innerHTML = `
+                <div class="message message-${type}">
+                    <i class="fas fa-${icon}"></i>
+                    <div>${text}</div>
+                </div>
+            `;
+        }
+        
+        function closeModal() {
+            document.getElementById('accessDeniedModal').style.display = 'none';
+            resetForm();
+        }
+
+        // ===== НОВЫЕ ФУНКЦИИ =====
+        function initializeNewSystems() {
+            // Инициализируем только если у нас уровень 3-EX
+            if (currentAccessLevel === '3-EX') {
+                initializeMedicalCharts();
+                initializeTacticalSchemes();
+                startLiveUpdates();
+                
+                document.getElementById('lastIntegrityCheck').textContent = 
+                    new Date().toLocaleString('ru-RU') + " | СТАТУС: ВСЕ ДАННЫЕ ЦЕЛОСТНЫ";
+            }
+        }
+
+        function startLiveUpdates() {
+            if (liveUpdatesInterval) clearInterval(liveUpdatesInterval);
+            
+            createInitialUpdates();
+            liveUpdatesInterval = setInterval(addRandomUpdate, 15000);
+        }
+
+        function createInitialUpdates() {
+            const updatesList = document.getElementById('updatesList');
+            updatesList.innerHTML = '';
+            
+            for (let i = 0; i < 5; i++) {
+                const update = getRandomUpdate();
+                addUpdateToDOM(update, i === 0);
+            }
+        }
+
+        function addRandomUpdate() {
+            const update = getRandomUpdate();
+            addUpdateToDOM(update, true);
+            
+            const updatesList = document.getElementById('updatesList');
+            if (updatesList.children.length > 15) {
+                updatesList.removeChild(updatesList.lastChild);
+            }
+            
+            lastUpdateTime = new Date();
+        }
+
+        function getRandomUpdate() {
+            const now = new Date();
+            const type = updateTemplates[Math.floor(Math.random() * updateTemplates.length)];
+            
+            return {
+                time: now.toLocaleTimeString('ru-RU'),
+                type: type.type,
+                text: type.text,
+                isNew: true
+            };
+        }
+
+        function addUpdateToDOM(update, isNew) {
+            const updatesList = document.getElementById('updatesList');
+            const updateItem = document.createElement('div');
+            updateItem.className = `update-item ${isNew ? 'new' : ''}`;
+            
+            const typeClass = `type-${update.type}`;
+            
+            updateItem.innerHTML = `
+                <div class="update-time">
+                    <i class="fas fa-clock"></i>
+                    ${update.time}
+                    <span class="update-type ${typeClass}">${getTypeLabel(update.type)}</span>
+                </div>
+                <div class="update-content">${update.text}</div>
+            `;
+            
+            updatesList.insertBefore(updateItem, updatesList.firstChild);
+            
+            if (isNew) {
+                setTimeout(() => {
+                    updateItem.classList.remove('new');
+                }, 5000);
+            }
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                "medical": "МЕДИЦИНА",
+                "operational": "ОПЕРАЦИЯ",
+                "system": "СИСТЕМА"
+            };
+            return labels[type] || type.toUpperCase();
+        }
+
+        function manualSync() {
+            const btn = event.target.closest('button');
+            const originalHTML = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> СИНХРОНИЗАЦИЯ...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                const now = new Date();
+                const update = {
+                    time: now.toLocaleTimeString('ru-RU'),
+                    type: "system",
+                    text: "РУЧНАЯ СИНХРОНИЗАЦИЯ: Все каналы связи проверены. Данные актуальны.",
+                    isNew: true
+                };
+                
+                addUpdateToDOM(update, true);
+                
+                document.getElementById('lastIntegrityCheck').textContent = 
+                    now.toLocaleString('ru-RU') + " | СТАТУС: ДАННЫЕ ОБНОВЛЕНЫ";
+                
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                
+                showMessage("СИНХРОНИЗАЦИЯ УСПЕШНО ЗАВЕРШЕНА", "success");
+            }, 2000);
+        }
+
+        function initializeTacticalSchemes() {
+            const schemesContainer = document.getElementById('tacticalSchemes');
+            schemesContainer.innerHTML = '';
+            
+            tacticalSchemesData.forEach(scheme => {
+                if (currentAccessLevel === '3-EX') {
+                    createSchemeCard(scheme);
+                }
+            });
+        }
+
+        function createSchemeCard(scheme) {
+            const schemesContainer = document.getElementById('tacticalSchemes');
+            const card = document.createElement('div');
+            card.className = 'scheme-card';
+            card.dataset.id = scheme.id;
+            
+            card.innerHTML = `
+                <div class="scheme-image">
+                    ${scheme.image.startsWith('data:') ? 
+                        `<img src="${scheme.image}" alt="${scheme.title.replace(/<[^>]*>/g, '')}">` : 
+                        `<div style="color: var(--text-secondary); font-size: 0.9rem;">ИЗОБРАЖЕНИЕ НЕДОСТУПНО</div>`
+                    }
+                    <div class="scheme-overlay"></div>
+                    ${scheme.accessLevel === '3-EX' ? 
+                        `<div class="scheme-badge">3-EX</div>` : ''
+                    }
+                </div>
+                <div class="scheme-info">
+                    <div class="scheme-title">${scheme.title}</div>
+                    <div class="scheme-meta">
+                        <span>${scheme.description}</span>
+                        <span>${scheme.date}</span>
+                    </div>
+                </div>
+            `;
+            
+            card.addEventListener('click', () => openSchemeModal(scheme));
+            schemesContainer.appendChild(card);
+        }
+
+        function openSchemeModal(scheme) {
+            document.getElementById('schemeModalTitle').innerHTML = scheme.title;
+            document.getElementById('schemeFullImage').src = scheme.image;
+            
+            const annotationsContainer = document.getElementById('schemeAnnotations');
+            annotationsContainer.innerHTML = '';
+            
+            scheme.annotations.forEach(annotation => {
+                const annotationItem = document.createElement('div');
+                annotationItem.className = 'annotation-item';
+                
+                const markerClass = `marker-${annotation.type}`;
+                
+                annotationItem.innerHTML = `
+                    <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
+                        <div class="annotation-marker ${markerClass}"></div>
+                        <span style="font-size: 0.85rem; line-height: 1.4;">${annotation.text}</span>
+                    </div>
+                `;
+                
+                annotationsContainer.appendChild(annotationItem);
+            });
+            
+            document.getElementById('schemeModal').style.display = 'flex';
+        }
+
+        function closeSchemeModal() {
+            document.getElementById('schemeModal').style.display = 'none';
+        }
+
+        function initializeMedicalCharts() {
+            // График физиологических показателей
+            const vitalsCtx = document.getElementById('vitalsChart').getContext('2d');
+            new Chart(vitalsCtx, {
+                type: 'line',
+                data: {
+                    labels: generateLast30Days(),
+                    datasets: [
+                        {
+                            label: 'Пульс',
+                            data: generateRandomData(60, 75, 30),
+                            borderColor: '#6a0dad',
+                            backgroundColor: 'rgba(106, 13, 173, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'Сатурация',
+                            data: generateRandomData(96, 99, 30),
+                            borderColor: '#2e8b57',
+                            backgroundColor: 'rgba(46, 139, 87, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'Температура',
+                            data: generateRandomData(36.2, 37.1, 30),
+                            borderColor: '#daa520',
+                            backgroundColor: 'rgba(218, 165, 32, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 2,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(42, 42, 58, 0.5)'
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)',
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: {
+                                color: 'rgba(42, 42, 58, 0.5)'
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)'
+                            },
+                            min: 55
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)'
+                            },
+                            min: 36
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'var(--panel-bg)',
+                            titleColor: 'var(--text-primary)',
+                            bodyColor: 'var(--text-primary)',
+                            borderColor: 'var(--border-color)',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+
+            // График иммунного ответа
+            const immuneCtx = document.getElementById('immuneChart').getContext('2d');
+            new Chart(immuneCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
+                    datasets: [
+                        {
+                            label: 'Антитела к "Лемма"',
+                            data: [85, 82, 80, 78, 85, 90, 88, 86, 92, 90, 88, 85],
+                            backgroundColor: 'rgba(30, 144, 255, 0.7)',
+                            borderColor: '#1e90ff',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Антитела к "Омега"',
+                            data: [null, null, null, null, null, 45, 60, 75, 85, 90, 88, 86],
+                            backgroundColor: 'rgba(255, 99, 71, 0.7)',
+                            borderColor: '#ff6347',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Общий иммунный статус',
+                            data: [75, 76, 74, 73, 78, 82, 85, 87, 90, 92, 90, 88],
+                            type: 'line',
+                            borderColor: '#32cd32',
+                            backgroundColor: 'rgba(50, 205, 50, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(42, 42, 58, 0.5)'
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(42, 42, 58, 0.5)'
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'var(--panel-bg)',
+                            titleColor: 'var(--text-primary)',
+                            bodyColor: 'var(--text-primary)',
+                            borderColor: 'var(--border-color)',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateLast30Days() {
+            const days = [];
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                days.push(date.getDate() + '.' + (date.getMonth() + 1));
+            }
+            return days;
+        }
+
+        function generateRandomData(min, max, count) {
+            const data = [];
+            for (let i = 0; i < count; i++) {
+                const trend = Math.sin(i / 10) * (max - min) / 10;
+                const value = min + Math.random() * (max - min) + trend;
+                data.push(Number(value.toFixed(1)));
+            }
+            return data;
+        }
+
+        // Добавить анимацию тряски
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                20%, 40%, 60%, 80% { transform: translateX(5px); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
